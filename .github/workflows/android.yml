@@ -1,0 +1,79 @@
+# Builds a test APK on every push to main and publishes it as the newest GitHub release.
+# Newest APK, always: https://github.com/<owner>/<repo>/releases/latest/download/linguistica.apk
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["ios/**", ".github/workflows/ios.yml", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD != '' && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install Capacitor
+        run: npm ci
+
+      - name: Stamp the build number on the Today screen
+        run: sed -i 's/const BUILD = "dev"/const BUILD = "${{ github.run_number }}"/' www/index.html
+
+      - name: Copy the games into the Android project
+        run: npx cap sync android
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      # A signed Play bundle when the upload key is set up (repo secrets), and only for a manual run or a "[play]" commit.
+      - name: Build the Play bundle (AAB)
+        if: ${{ env.HAS_KEY == 'yes' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[play]')) }}
+        env:
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        working-directory: android
+        run: |
+          echo "$UPLOAD_KEYSTORE_B64" | base64 -d > app/upload.jks
+          ./gradlew bundleRelease --no-daemon --stacktrace
+          rm -f app/upload.jks
+          cp app/build/outputs/bundle/release/app-release.aab ../linguistica-play.aab
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk linguistica.apk
+
+      - name: Keep the APK with this build
+        uses: actions/upload-artifact@v4
+        with:
+          name: linguistica-apk-${{ github.run_number }}
+          path: linguistica.apk
+
+      - name: Publish as the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.head_commit.message || 'Manual build' }}
+        run: |
+          FILES=linguistica.apk; [ -f linguistica-play.aab ] && FILES="linguistica.apk linguistica-play.aab"
+          gh release create "android-${{ github.run_number }}" $FILES \
+            --title "Android test build ${{ github.run_number }}" \
+            --notes "$NOTES" \
+            --latest

@@ -1,0 +1,9 @@
+{
+  "appId": "com.nagaselv.linguistica",
+  "appName": "Linguistica",
+  "webDir": "www",
+  "backgroundColor": "#F4F0E6",
+  "ios": {
+    "contentInset": "never"
+  }
+}

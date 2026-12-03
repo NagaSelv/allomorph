@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linguistica · Literal Lens</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<style>
+  /* Shared Linguistica tokens */
+  :root{
+    --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+    --accent:#D9472B; --good:#2F7D5B; --brass:#B08D57; --brass-soft:#EFE4CF;
+    --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D;
+      --accent:#F06A4C; --good:#5BB88D; --brass:#C9A66B; --brass-soft:#3A3122; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;padding:0 16px 32px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 4px 14px;border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+  .brand span{color:var(--accent)}
+  .brand small{display:block;font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .dots{display:flex;gap:5px;align-items:center}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .dots i.on{background:var(--ink)} .dots i.done{background:var(--brass)}
+  .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:16px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+
+  .clue{font-family:var(--serif);font-size:25px;line-height:1.45;margin-top:16px}
+  .span{transition:background .3s, box-shadow .3s;border-radius:4px}
+  .span.found{box-shadow:inset 0 -2px 0 var(--good);color:var(--good)}
+  .span.hint{background:var(--brass-soft);box-shadow:inset 0 -2px 0 var(--brass)}
+  .count{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:13px;color:var(--muted)}
+  .count b{color:var(--ink)}
+  .stars-now{color:var(--brass);letter-spacing:.08em;font-size:15px}
+
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+  .idiom{text-align:left;padding:13px 12px;border-radius:13px;border:1.5px solid var(--line);background:var(--paper);font-size:15px;line-height:1.3;font-weight:500;min-height:62px;transition:opacity .3s, transform .3s}
+  .idiom:not(:disabled):hover{border-color:var(--ink)}
+  .idiom.right{background:var(--good);border-color:var(--good);color:#fff}
+  .idiom.wrong{border-color:var(--accent);color:var(--accent);background:transparent}
+  .idiom.gone{opacity:.15;transform:scale(.96)}
+  .idiom:disabled{cursor:default}
+  .idiom.shake{animation:shake .42s}
+  @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+  .feedback{min-height:20px;text-align:center;font-size:14px;margin-top:12px;font-weight:500;color:var(--accent)}
+  .feedback.good{color:var(--good)} .feedback.hint{color:var(--brass)}
+  .tools{display:flex;justify-content:center;margin-top:4px}
+  .ghostbtn{border:none;background:none;padding:8px 4px;font-size:14px;font-weight:500;color:var(--muted)}
+  .ghostbtn:hover:not(:disabled){color:var(--ink)}
+  .ghostbtn:disabled{opacity:.4;cursor:default}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--ink);color:var(--paper);padding:0 20px;font-weight:600;font-size:15px;width:100%}
+  .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+
+  /* Morph + reveal */
+  .morph{font-family:var(--serif);font-size:25px;line-height:1.45;margin-top:16px}
+  .morph.big{font-size:30px;font-weight:700;line-height:1.3}
+  .mw{display:inline-block;transition:opacity .22s, transform .22s, color .3s}
+  .mw.out{opacity:0;transform:translateY(-8px)}
+  .mw.in{animation:mwin .32s cubic-bezier(.2,.8,.2,1)}
+  .mw.new{color:var(--brass)}
+  @keyframes mwin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .was{font-size:14px;color:var(--muted);margin-top:10px;font-style:italic;font-family:var(--serif)}
+  .reveal{animation:fade .45s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .earned{text-align:center;font-size:30px;color:var(--brass);letter-spacing:.12em;margin-top:16px}
+  .earned-note{text-align:center;font-size:13px;color:var(--muted);margin-top:2px}
+  .ilist{margin-top:16px;border-top:1px solid var(--line)}
+  .irow{padding:11px 2px;border-bottom:1px solid var(--line)}
+  .irow b{font-family:var(--serif);font-size:17px;font-weight:700}
+  .irow .m{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+  .irow .tag{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);margin-left:6px;white-space:nowrap}
+  .fact{font-size:14px;line-height:1.5;margin-top:14px;padding:12px 14px;border-left:2px solid var(--brass);background:var(--paper);border-radius:0 10px 10px 0}
+
+  .total{text-align:center;padding:24px 0 4px}
+  .total .big{font:700 56px/1 var(--serif)}
+  .total .big small{font-size:26px;color:var(--muted);font-weight:500}
+  .rr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .rr .t{font-family:var(--serif);font-size:15px;line-height:1.3}
+  .rr .s{color:var(--brass);letter-spacing:.08em;white-space:nowrap}
+  .share{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:12px;font:15px/1.5 var(--sans);resize:none;margin-top:16px}
+  .two{display:flex;gap:10px;margin-top:10px}
+  .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><small>Linguistica</small>Literal Lens<span>.</span></div>
+    <div class="dots" id="dots"></div>
+  </header>
+  <div id="main"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Puzzle data (format from the brief, plus reach tags) ---------- */
+const PUZZLES = [
+  { level:"Easy",
+    literal:"We will set fire to the river crossing once we arrive at it.",
+    mixed:"We'll burn that bridge when we come to it.",
+    idioms:[
+      { text:"burn your bridges", meaning:"do something that makes going back impossible", clueSpan:"set fire to", reach:"worldwide" },
+      { text:"cross that bridge when you come to it", meaning:"deal with a problem only when it arises", clueSpan:"once we arrive at it", reach:"worldwide" } ],
+    decoys:["water under the bridge", "burn the midnight oil", "play with fire", "build bridges"],
+    fact:"Burning your bridges comes from armies burning the bridges behind them, so that retreat was impossible." },
+  { level:"Easy",
+    literal:"This is not spacecraft medicine.",
+    mixed:"It's not rocket surgery.",
+    idioms:[
+      { text:"it's not rocket science", meaning:"it's not difficult", clueSpan:"spacecraft", reach:"worldwide" },
+      { text:"it's not brain surgery", meaning:"it's not difficult", clueSpan:"medicine", reach:"worldwide" } ],
+    decoys:["the sky's the limit", "a piece of cake", "go under the knife", "over the moon"],
+    fact:"“Rocket surgery” has become a joke in its own right: Steve Krug used it for his 2009 book on usability testing, Rocket Surgery Made Easy." },
+  { level:"Medium",
+    literal:"Do not tally your poultry until the cattle return to the barn.",
+    mixed:"Don't count your chickens until the cows come home.",
+    idioms:[
+      { text:"don't count your chickens before they hatch", meaning:"don't rely on something before it happens", clueSpan:"tally your poultry", reach:"worldwide" },
+      { text:"until the cows come home", meaning:"for a very long time", clueSpan:"until the cattle return to the barn", reach:"worldwide" } ],
+    decoys:["the chickens come home to roost", "kill two birds with one stone", "hold your horses", "a bull in a china shop"],
+    fact:"Cows wander back to be milked at their own slow pace, which is probably why waiting for them came to mean waiting a very long time." },
+  { level:"Medium",
+    literal:"That vessel departed from the stable some time ago.",
+    mixed:"That ship has already left the barn.",
+    idioms:[
+      { text:"that ship has sailed", meaning:"the chance is gone", clueSpan:"That vessel departed", reach:"worldwide" },
+      { text:"the horse has left the barn", meaning:"it's too late to prevent it", clueSpan:"from the stable", reach:"mostly US" } ],
+    decoys:["missed the boat", "rock the boat", "hold your horses", "jump ship"],
+    fact:"British English says it differently: “shutting the stable door after the horse has bolted”. That's why the clue says stable." },
+  { level:"Hard",
+    literal:"The first bird awake starts the sphere moving while the metal is still warm.",
+    mixed:"The early bird gets the ball rolling while the iron is hot.",
+    idioms:[
+      { text:"the early bird catches the worm", meaning:"those who act first succeed", clueSpan:"The first bird awake", reach:"worldwide" },
+      { text:"get the ball rolling", meaning:"start something", clueSpan:"starts the sphere moving", reach:"worldwide" },
+      { text:"strike while the iron is hot", meaning:"act while the chance is there", clueSpan:"while the metal is still warm", reach:"worldwide" } ],
+    decoys:["a bird in the hand is worth two in the bush", "the ball is in your court", "too many irons in the fire", "drop the ball", "kill two birds with one stone"],
+    fact:"Strike while the iron is hot comes from the blacksmith's forge: iron can only be shaped while it's glowing hot." },
+];
+
+/* ---------- State ---------- */
+let idx, results, g;
+const $ = id => document.getElementById(id);
+const P = () => PUZZLES[idx];
+const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function reset(){ idx = 0; results = []; start(); }
+function start(){
+  const p = P();
+  const cards = shuffle([...p.idioms.map((d, i) => ({ text: d.text, correct: i })), ...p.decoys.map(text => ({ text, correct: -1 }))]);
+  g = { cards, found: new Set(), wrong: new Set(), gone: new Set(), mistakes: 0, hints: 0, hintSpan: null, fb: "", fbCls: "", done: false };
+  render();
+}
+function score(){
+  const m = Math.max(0, 3 - g.mistakes);
+  const h = g.hints === 0 ? 3 : g.hints === 1 ? 2 : 1;
+  return Math.min(m, h);
+}
+
+/* ---------- Clue with spans ---------- */
+function clueHtml(){
+  const p = P();
+  const marks = p.idioms.map((d, i) => ({ i, at: p.literal.indexOf(d.clueSpan), len: d.clueSpan.length })).filter(m => m.at >= 0).sort((a, b) => a.at - b.at);
+  let out = "", pos = 0;
+  for (const m of marks) {
+    out += p.literal.slice(pos, m.at);
+    const cls = g.found.has(m.i) ? "found" : g.hintSpan === m.i ? "hint" : "";
+    out += `<span class="span ${cls}">${p.literal.slice(m.at, m.at + m.len)}</span>`;
+    pos = m.at + m.len;
+  }
+  return out + p.literal.slice(pos);
+}
+
+/* ---------- Render ---------- */
+function render(shakeIdx){
+  const p = P(), n = p.idioms.length;
+  $("dots").innerHTML = PUZZLES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
+  const hintLabels = ["Hint: highlight one idiom's words", "Hint: remove two decoys", "Hint: reveal one idiom", "No more hints"];
+  $("main").innerHTML = `
+    <section class="card">
+      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="label" style="margin-top:16px">Read it literally · ${n} idioms</div>
+      <div class="clue" id="clue">${clueHtml()}</div>
+      <div class="count"><span>Found <b>${g.found.size}</b> of ${n} · Mistakes <b>${g.mistakes}</b></span><span class="stars-now">${starStr(score())}</span></div>
+      <div class="cards">${g.cards.map((c, k) => {
+        const cls = c.correct >= 0 && g.found.has(c.correct) ? "right" : g.wrong.has(k) ? "wrong" : g.gone.has(k) ? "gone" : "";
+        return `<button class="idiom ${cls} ${shakeIdx === k ? "shake" : ""}" data-k="${k}" ${cls ? "disabled" : ""}>${cap(c.text)}</button>`;
+      }).join("")}</div>
+      <div class="feedback ${g.fbCls}">${g.fb}</div>
+      <div class="tools"><button class="ghostbtn" id="hint" ${g.hints >= 3 ? "disabled" : ""}>💡 ${hintLabels[g.hints]}</button></div>
+    </section>`;
+  document.querySelectorAll(".idiom").forEach(b => b.onclick = () => pick(+b.dataset.k));
+  $("hint").onclick = hint;
+}
+
+function pick(k){
+  if (g.done) return;
+  const c = g.cards[k];
+  if (c.correct >= 0) {
+    g.found.add(c.correct); g.fb = `Yes: “${cap(c.text)}”.`; g.fbCls = "good";
+    if (g.hintSpan === c.correct) g.hintSpan = null;
+    render();
+    if (g.found.size === P().idioms.length) finish();
+  } else {
+    g.wrong.add(k); g.mistakes++; g.fb = "Not in this one."; g.fbCls = "";
+    render(k);
+  }
+}
+
+function hint(){
+  if (g.done || g.hints >= 3) return;
+  const p = P();
+  const unfound = p.idioms.map((_, i) => i).filter(i => !g.found.has(i));
+  if (g.hints === 0) {
+    g.hintSpan = unfound[0];
+    g.fb = "One idiom is hiding in the highlighted words."; g.fbCls = "hint";
+  } else if (g.hints === 1) {
+    const live = g.cards.map((c, k) => k).filter(k => g.cards[k].correct < 0 && !g.wrong.has(k) && !g.gone.has(k));
+    shuffle(live).slice(0, 2).forEach(k => g.gone.add(k));
+    g.fb = "Two decoys removed."; g.fbCls = "hint";
+  } else {
+    const i = unfound[unfound.length - 1];
+    g.found.add(i); if (g.hintSpan === i) g.hintSpan = null;
+    g.fb = `Revealed: “${cap(p.idioms[i].text)}”.`; g.fbCls = "hint";
+  }
+  g.hints++;
+  render();
+  if (g.found.size === p.idioms.length) finish();
+}
+
+/* ---------- Reveal: the literal sentence morphs word by word ---------- */
+function finish(){
+  g.done = true;
+  const p = P(), s = score();
+  results[idx] = { mixed: p.mixed, stars: s };
+  document.querySelectorAll(".idiom").forEach(b => b.disabled = true);
+  $("hint").disabled = true;
+  setTimeout(() => morph(p, s), 700);
+}
+
+function morph(p, s){
+  const from = p.literal.split(" "), to = p.mixed.split(" ");
+  $("main").innerHTML = `
+    <section class="card">
+      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="label" style="margin-top:16px" id="mlabel">Read it literally</div>
+      <div class="morph" id="morph">${from.map(w => `<span class="mw">${w}</span>`).join(" ")}</div>
+      <div id="after"></div>
+    </section>`;
+  const box = $("morph");
+  const spans = () => box.querySelectorAll(".mw");
+  const steps = Math.max(from.length, to.length);
+  let i = 0;
+  const step = () => {
+    const cur = spans();
+    if (i < to.length) {
+      if (i < cur.length) {
+        cur[i].classList.add("out");
+      } else {
+        box.append(" ");
+        const sp = document.createElement("span"); sp.className = "mw in new"; sp.textContent = to[i]; box.append(sp);
+      }
+    }
+    const idxNow = i;
+    setTimeout(() => {
+      const c = spans();
+      if (idxNow < to.length && idxNow < c.length) {
+        const sp = c[idxNow];
+        sp.textContent = to[idxNow];
+        sp.classList.remove("out"); sp.classList.add("in");
+        if (to[idxNow].toLowerCase() !== (from[idxNow] || "").toLowerCase()) sp.classList.add("new");
+      }
+      // On the last new word, drop any leftover literal words
+      if (idxNow === to.length - 1) {
+        const c2 = spans();
+        for (let j = c2.length - 1; j >= to.length; j--) {
+          const sp = c2[j]; sp.classList.add("out");
+          setTimeout(() => { if (sp.previousSibling && sp.previousSibling.nodeType === 3) sp.previousSibling.remove(); sp.remove(); }, 230);
+        }
+      }
+    }, 200);
+    i++;
+    if (i < to.length) setTimeout(step, 230);
+    else setTimeout(() => reveal(p, s), 900);
+  };
+  setTimeout(step, 300);
+}
+
+function reveal(p, s){
+  $("morph").classList.add("big");
+  $("mlabel").textContent = "The mixed metaphor";
+  const capNote = g.hints && s < Math.max(0, 3 - g.mistakes) ? `<div class="earned-note">${g.hints === 1 ? "A hint" : "Hints"} capped this puzzle at ${g.hints === 1 ? "two stars" : "one star"}.</div>` : "";
+  $("after").innerHTML = `<div class="reveal">
+    <div class="was">${p.literal}</div>
+    <div class="earned">${starStr(s)}</div>${capNote}
+    <div class="ilist">${p.idioms.map(d => `<div class="irow"><b>${cap(d.text)}</b>${d.reach !== "worldwide" ? `<span class="tag">${d.reach}</span>` : ""}<span class="m">${cap(d.meaning)}.</span></div>`).join("")}</div>
+    ${p.fact ? `<div class="fact">${p.fact}</div>` : ""}
+    <div style="margin-top:18px"><button class="btn" id="next">${idx + 1 < PUZZLES.length ? "Next puzzle" : "See results"}</button></div>
+  </div>`;
+  $("next").onclick = () => { idx++; idx < PUZZLES.length ? start() : results_(); };
+}
+
+/* ---------- Results ---------- */
+function shareText(){
+  const total = results.reduce((a, r) => a + r.stars, 0);
+  return `Literal Lens ${total}/${PUZZLES.length * 3}\n` + results.map(r => starStr(r.stars)).join("\n");
+}
+function results_(){
+  $("dots").innerHTML = PUZZLES.map(() => `<i class="done"></i>`).join("");
+  const total = results.reduce((a, r) => a + r.stars, 0);
+  $("main").innerHTML = `<section class="card">
+    <div class="total"><div class="label">Today's lenses</div><div class="big">${total}<small> / ${PUZZLES.length * 3}</small></div></div>
+    <div style="margin-top:16px;border-top:1px solid var(--line)">${results.map(r => `<div class="rr"><span class="t">${r.mixed}</span><span class="s">${starStr(r.stars)}</span></div>`).join("")}</div>
+    <textarea class="share" id="share" rows="${results.length + 1}" readonly>${shareText()}</textarea>
+    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
+  </section>`;
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
+    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
+  };
+  $("again").onclick = reset;
+}
+let tt;
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+reset();
+</script>
+<script src="../../shared/shell.js"></script>
+</body>
+</html>

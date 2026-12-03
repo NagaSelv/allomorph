@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linguistica · Decode</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<style>
+  :root{
+    --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+    --accent:#D9472B; --good:#2F7D5B; --unit-a:#D9472B; --unit-b:#2D5DA8;
+    --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D;
+      --accent:#F06A4C; --good:#5BB88D; --unit-a:#F06A4C; --unit-b:#7FA6E8; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 20px 32px}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+  .brand span{color:var(--accent)}
+  .icons{display:flex;gap:4px}
+  .icon{width:36px;height:36px;border-radius:50%;border:none;background:transparent;display:grid;place-items:center}
+  .icon:hover{background:var(--line)}
+  .icon svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;color:var(--muted)}
+  .pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line)}
+  .streak{display:flex;align-items:center;gap:5px}
+  .practice-tag{color:var(--accent);font-weight:600}
+
+  .stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:34px 0 22px;min-height:230px}
+  .prompt{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+  .encoded{font-family:var(--serif);font-weight:500;font-variation-settings:"opsz" 144;line-height:1.02;text-align:center;letter-spacing:.04em;user-select:none}
+  .encoded .word{display:block;white-space:nowrap}
+  .encoded .word + .word{margin-top:.14em}
+  .encoded .u{display:inline-block;transition:margin .5s cubic-bezier(.2,.8,.2,1), color .4s;position:relative}
+  .encoded .u::after{content:"";position:absolute;left:4%;right:4%;bottom:-.06em;height:.055em;border-radius:9px;background:currentColor;transform:scaleX(0);transition:transform .5s .1s}
+  .encoded.split .u{margin:0 .12em}
+  .encoded.split .u::after{transform:scaleX(1)}
+  .encoded.split .u:nth-child(odd){color:var(--unit-a)}
+  .encoded.split .u:nth-child(even){color:var(--unit-b)}
+  .encoded.shake{animation:shake .42s}
+  @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+
+  .hints{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:22px}
+  .hint{font-size:14px;color:var(--muted);text-align:center;animation:fade .35s}
+  .hint b{color:var(--ink);font-weight:600}
+  .hint mark{background:none;color:var(--accent);font-weight:600}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .guesses{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:26px;margin-bottom:12px}
+  .g{font-size:12px;font-weight:600;letter-spacing:.06em;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:line-through;text-decoration-color:var(--accent)}
+  .feedback{min-height:20px;text-align:center;font-size:14px;margin-bottom:10px;color:var(--accent);font-weight:500}
+
+  form{display:flex;gap:8px}
+  .input{flex:1;min-width:0;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:600 18px var(--sans);letter-spacing:.12em;text-transform:uppercase;outline:none}
+  .input:focus{border-color:var(--ink)}
+  .input::placeholder{letter-spacing:.02em;text-transform:none;font-weight:400;color:var(--muted)}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--ink);color:var(--paper);padding:0 20px;font-weight:600;font-size:15px}
+  .btn:disabled{opacity:.35;cursor:default}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .ghost{border:none;background:none;padding:8px 0;font-size:14px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .ghost:hover{color:var(--ink)}
+  .ghost:disabled{opacity:.4;cursor:default}
+  .attempts{display:flex;gap:5px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+  .dot.used{background:var(--accent)}
+  .dot.win{background:var(--good)}
+
+  /* Reveal */
+  .reveal{animation:fade .5s}
+  .verdict{text-align:center;padding:26px 0 6px}
+  .verdict .small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .verdict .from{font-family:var(--serif);font-size:20px;color:var(--muted);margin-top:14px;letter-spacing:.04em}
+  .verdict .answer{font-family:var(--serif);font-weight:700;font-size:54px;letter-spacing:.01em;line-height:1.05;margin-top:2px}
+  .verdict .note{font-size:14px;color:var(--muted);margin-top:8px}
+  .verdict.lost .answer{color:var(--accent)}
+  .breakdown{margin-top:22px;border-top:1px solid var(--line)}
+  .b-row{display:grid;grid-template-columns:76px 22px 1fr auto;align-items:center;gap:8px;padding:13px 2px;border-bottom:1px solid var(--line);animation:fade .4s both}
+  .b-enc{font-family:var(--serif);font-weight:700;font-size:24px;letter-spacing:.05em;color:var(--accent)}
+  .b-arrow{color:var(--muted);font-size:15px}
+  .b-sound{font-weight:600;font-size:15px}
+  .b-sound small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}
+  .b-ref{font-family:var(--serif);font-size:18px;text-align:right}
+  .b-ref mark{background:none;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .b-ref.silent{color:var(--muted)}
+  .b-space{padding:6px 0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)}
+  .gloss{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5}
+  .actions{display:flex;gap:10px;margin-top:22px}
+  .actions .btn{flex:1}
+  .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .next{text-align:center;font-size:13px;color:var(--muted);margin-top:16px}
+  .next b{font-variant-numeric:tabular-nums;color:var(--ink)}
+  .sharebox{width:100%;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px;font:13px/1.5 var(--sans);resize:none;display:none}
+
+  /* Modals */
+  .scrim{position:fixed;inset:0;background:rgba(10,10,8,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .scrim.open{display:flex}
+  .sheet{background:var(--card);width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:22px 22px 30px;max-height:88vh;overflow:auto;animation:up .3s cubic-bezier(.2,.8,.2,1)}
+  @media (min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}}
+  @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  .sheet h2{font-family:var(--serif);font-size:24px;margin:0 0 4px}
+  .sheet .x{float:right;border:none;background:none;font-size:22px;color:var(--muted);line-height:1}
+  .sheet p{font-size:15px;line-height:1.55;margin:10px 0}
+  .ex{display:flex;align-items:baseline;gap:10px;justify-content:center;font-family:var(--serif);font-size:30px;margin:16px 0 6px}
+  .ex .to{color:var(--muted);font-size:20px}
+  .ex .enc span:nth-child(odd){color:var(--unit-a)} .ex .enc span:nth-child(even){color:var(--unit-b)}
+  .ex-gloss{text-align:center;font-size:13px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:18px 0}
+  .stats b{display:block;font-family:var(--serif);font-size:30px}
+  .stats span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .dist{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+  .dist div{display:flex;align-items:center;gap:8px;font-size:13px}
+  .bar{height:20px;border-radius:5px;background:var(--line);min-width:22px;display:flex;align-items:center;justify-content:flex-end;padding:0 7px;font-size:12px;font-weight:600}
+  .bar.hl{background:var(--good);color:#fff}
+  .h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:18px}
+  .arch{display:flex;flex-direction:column;margin-top:10px}
+  .arch button{display:flex;justify-content:space-between;align-items:center;border:none;border-bottom:1px solid var(--line);background:none;padding:13px 2px;text-align:left}
+  .arch .enc{font-family:var(--serif);font-size:19px;letter-spacing:.04em}
+  .arch .lv{font-size:12px;color:var(--muted)}
+  .arch .done{color:var(--good);font-weight:600}
+  .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Decode<span>.</span></div>
+    <div class="icons">
+      <button class="icon" id="bHelp" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14M12 17.2v.1"/></svg></button>
+      <button class="icon" id="bArch" aria-label="Practice"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M9 4v5"/></svg></button>
+      <button class="icon" id="bStats" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
+    </div>
+  </header>
+
+  <div class="meta">
+    <div><span id="mNum"></span> · <span id="mDate"></span></div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="streak" id="mStreak"></span>
+      <span class="pill" id="mLevel"></span>
+    </div>
+  </div>
+
+  <main id="main"></main>
+</div>
+
+<div class="scrim" id="mHelp"><div class="sheet">
+  <button class="x" data-close>×</button>
+  <h2>How to play</h2>
+  <p>Today's word has been respelled. Every letter is a real English spelling of a sound, or a silent letter, taken from a real English word.</p>
+  <div class="ex"><span class="enc"><span>PH</span><span>I</span><span>TI</span></span><span class="to">→</span><span>FISH</span></div>
+  <div class="ex-gloss">PH as in <i>philosophy</i> · I as in <i>sit</i> · TI as in <i>nation</i></div>
+  <p>Say it, don't spell it. You have five guesses. Hints split the word into its sounds, then show the words each spelling comes from.</p>
+</div></div>
+
+<div class="scrim" id="mStats"><div class="sheet">
+  <button class="x" data-close>×</button>
+  <h2>Statistics</h2>
+  <div class="stats" id="statsGrid"></div>
+  <div class="h3">Guess distribution</div>
+  <div class="dist" id="dist"></div>
+</div></div>
+
+<div class="scrim" id="mArch"><div class="sheet">
+  <button class="x" data-close>×</button>
+  <h2>Practice</h2>
+  <p style="color:var(--muted);font-size:14px;margin-top:2px">Earlier puzzles. These don't count towards your streak.</p>
+  <div class="arch" id="archList"></div>
+  <button class="btn alt" id="backToday" style="width:100%;margin-top:16px">Back to today's puzzle</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Curated puzzles ----------
+   Every unit gives: encoded letters, the sound they make, and a real reference word
+   in which those letters make that sound. [brackets] mark the letters in the reference word. */
+const PUZZLES = [
+  { enc:"PHITI", answer:"FISH", level:"Easy", units:[
+    {e:"PH", s:"F", ipa:"f", ref:"[ph]ilosophy"},
+    {e:"I",  s:"short I", ipa:"ɪ", ref:"s[i]t"},
+    {e:"TI", s:"SH", ipa:"ʃ", ref:"na[ti]on"} ]},
+  { enc:"PSAIGN", answer:"SIGN", accept:["SINE"], level:"Easy", units:[
+    {e:"PS", s:"S", ipa:"s", ref:"[ps]ychology", note:"P is silent"},
+    {e:"AI", s:"long I", ipa:"aɪ", ref:"[ai]sle"},
+    {e:"GN", s:"N", ipa:"n", ref:"rei[gn]", note:"G is silent"} ]},
+  { enc:"CHAIBT", answer:"CAT", level:"Easy", units:[
+    {e:"CH", s:"K", ipa:"k", ref:"[ch]emistry"},
+    {e:"AI", s:"short A", ipa:"æ", ref:"pl[ai]d"},
+    {e:"BT", s:"T", ipa:"t", ref:"de[bt]", note:"B is silent"} ]},
+  { enc:"PTAIKN", answer:"TEN", level:"Medium", units:[
+    {e:"PT", s:"T", ipa:"t", ref:"[pt]erodactyl", note:"P is silent"},
+    {e:"AI", s:"short E", ipa:"ɛ", ref:"s[ai]d"},
+    {e:"KN", s:"N", ipa:"n", ref:"[kn]ow", note:"K is silent"} ]},
+  { enc:"BUAILD", answer:"BED", level:"Medium", units:[
+    {e:"BU", s:"B", ipa:"b", ref:"[bu]ild", note:"U is silent"},
+    {e:"AI", s:"short E", ipa:"ɛ", ref:"s[ai]d"},
+    {e:"LD", s:"D", ipa:"d", ref:"wou[ld]", note:"L is silent"} ]},
+  { enc:"DJOUMBPH", answer:"JUMP", level:"Medium", units:[
+    {e:"DJ", s:"J", ipa:"dʒ", ref:"a[dj]ust"},
+    {e:"OU", s:"short U", ipa:"ʌ", ref:"t[ou]ch"},
+    {e:"MB", s:"M", ipa:"m", ref:"la[mb]", note:"B is silent"},
+    {e:"PH", s:"P", ipa:"p", ref:"she[ph]erd", note:"H is silent (sheep + herd)"} ]},
+  { enc:"GHOULD PNUYTH", answer:"GOOD NIGHT", level:"Hard", units:[
+    {e:"GH", s:"G", ipa:"g", ref:"[gh]ost", note:"H is silent"},
+    {e:"OU", s:"short OO", ipa:"ʊ", ref:"sh[ou]ld"},
+    {e:"LD", s:"D", ipa:"d", ref:"wou[ld]", note:"L is silent"},
+    {space:true},
+    {e:"PN", s:"N", ipa:"n", ref:"[pn]eumonia", note:"P is silent"},
+    {e:"UY", s:"long I", ipa:"aɪ", ref:"b[uy]"},
+    {e:"TH", s:"T", ipa:"t", ref:"[th]yme", note:"H is silent"} ]},
+  { enc:"LMEAUXOQUE", answer:"MUSIC", level:"Fiendish", units:[
+    {e:"LM", s:"M", ipa:"m", ref:"sa[lm]on", note:"L is silent"},
+    {e:"EAU", s:"YOO", ipa:"juː", ref:"b[eau]ty"},
+    {e:"X", s:"Z", ipa:"z", ref:"[x]ylophone"},
+    {e:"O", s:"short I", ipa:"ɪ", ref:"w[o]men"},
+    {e:"QUE", s:"K", ipa:"k", ref:"uni[que]", note:"UE is silent"} ]},
+];
+const MAX = 5;
+const LAUNCH = new Date(2026, 9, 29); // puzzle #1 date (local)
+
+/* ---------- Storage (best effort) ---------- */
+const mem = {};
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("lx-decode-"+k); return v ? JSON.parse(v) : (k in mem ? mem[k] : d); }catch(e){ return k in mem ? mem[k] : d; } },
+  set(k, v){ mem[k] = v; try{ localStorage.setItem("lx-decode-"+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- Day logic ---------- */
+const dayMs = 86400000;
+const today = new Date(); today.setHours(0,0,0,0);
+const todayNum = Math.floor((today - LAUNCH) / dayMs) + 1;
+const puzzleFor = n => PUZZLES[((n - 1) % PUZZLES.length + PUZZLES.length) % PUZZLES.length];
+const dateFor = n => new Date(LAUNCH.getTime() + (n - 1) * dayMs);
+
+let cur = { num: todayNum, practice: false };
+let p, st;
+
+const $ = id => document.getElementById(id);
+const norm = s => s.toUpperCase().replace(/[^A-Z]/g, "");
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const refHtml = r => esc(r).replace(/\[(.+?)\]/, "<mark>$1</mark>");
+const soundUnits = () => p.units.filter(u => !u.space);
+const maxHints = () => 1 + soundUnits().length;
+
+function load(num, practice){
+  cur = { num, practice };
+  p = puzzleFor(num);
+  st = store.get((practice ? "p-" : "d-") + num, { guesses: [], hints: 0, status: "playing" });
+  render();
+}
+function save(){ store.set((cur.practice ? "p-" : "d-") + cur.num, st); }
+
+/* ---------- Rendering ---------- */
+function renderMeta(){
+  $("mNum").innerHTML = cur.practice ? `<span class="practice-tag">Practice</span> · #${cur.num}` : `#${cur.num}`;
+  $("mDate").textContent = dateFor(cur.num).toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" });
+  $("mLevel").textContent = p.level;
+  const s = store.get("stats", null);
+  $("mStreak").innerHTML = s && s.streak ? `🔥 ${s.streak}` : "";
+}
+
+function encodedHtml(){
+  // Group units into words
+  const words = [[]];
+  p.units.forEach(u => u.space ? words.push([]) : words[words.length - 1].push(u));
+  return words.map(w => `<span class="word">${w.map(u => `<span class="u">${u.e}</span>`).join("")}</span>`).join("");
+}
+
+function sizeEncoded(el){
+  const longest = Math.max(...p.enc.split(" ").map(w => w.length));
+  const width = Math.min(window.innerWidth, 460) - 40;
+  const split = st.hints > 0 ? 0.25 * soundUnits().length / p.enc.split(" ").length : 0;
+  el.style.fontSize = Math.min(p.enc.includes(" ") ? 72 : 92, Math.floor(width / ((longest + split) * 0.74))) + "px";
+}
+
+function hintsHtml(){
+  let h = "";
+  if (st.hints >= 1) h += `<div class="hint"><b>${soundUnits().length} sounds.</b> Each colour is one sound.</div>`;
+  soundUnits().slice(0, Math.max(0, st.hints - 1)).forEach(u => {
+    h += `<div class="hint"><b>${u.e}</b> as in <span style="font-family:var(--serif);font-size:16px">${refHtml(u.ref)}</span></div>`;
+  });
+  return h;
+}
+
+function render(){
+  renderMeta();
+  if (st.status !== "playing") return renderReveal();
+  const left = MAX - st.guesses.length;
+  $("main").innerHTML = `
+    <section class="stage">
+      <div class="prompt">Decode ${p.enc.includes(" ") ? "the phrase" : "the word"}</div>
+      <div class="encoded ${st.hints > 0 ? "split" : ""}" id="enc">${encodedHtml()}</div>
+      <div class="hints">${hintsHtml()}</div>
+    </section>
+    <div class="guesses">${st.guesses.map(g => `<span class="g">${esc(g)}</span>`).join("")}</div>
+    <div class="feedback" id="fb"></div>
+    <form id="f" autocomplete="off">
+      <input class="input" id="in" placeholder="Type what it says…" spellcheck="false" autocapitalize="characters" maxlength="24">
+      <button class="btn" id="sub" disabled>Submit</button>
+    </form>
+    <div class="row">
+      <button class="ghost" id="hint" ${st.hints >= maxHints() ? "disabled" : ""}>
+        💡 ${st.hints === 0 ? "Show the sounds" : st.hints >= maxHints() ? "No more hints" : "Reveal a source word"}
+      </button>
+      <div class="attempts" title="${left} guesses left">${Array.from({length: MAX}, (_, i) => `<span class="dot ${i < st.guesses.length ? "used" : ""}"></span>`).join("")}</div>
+    </div>`;
+  const enc = $("enc"); sizeEncoded(enc);
+  const inp = $("in");
+  inp.addEventListener("input", () => { $("sub").disabled = !norm(inp.value); $("fb").textContent = ""; });
+  $("f").addEventListener("submit", e => { e.preventDefault(); submit(inp.value); });
+  $("hint").addEventListener("click", useHint);
+  if (window.matchMedia("(pointer:fine)").matches) inp.focus();
+}
+
+function useHint(){
+  if (st.hints >= maxHints()) return;
+  st.hints++; save();
+  const val = $("in").value; render(); $("in").value = val; $("sub").disabled = !norm(val);
+}
+
+function submit(raw){
+  const g = norm(raw);
+  if (!g) return;
+  if (st.guesses.includes(raw.toUpperCase().trim())) { $("fb").textContent = "Already tried that one."; return; }
+  const ok = [p.answer, ...(p.accept || [])].map(norm).includes(g);
+  if (ok) {
+    st.status = "won"; st.solvedWith = raw.toUpperCase().trim(); save(); record(true); return renderReveal(true);
+  }
+  st.guesses.push(raw.toUpperCase().trim());
+  if (st.guesses.length >= MAX) { st.status = "lost"; save(); record(false); return renderReveal(true); }
+  save(); render();
+  const enc = $("enc"); enc.classList.add("shake");
+  const left = MAX - st.guesses.length;
+  $("fb").textContent = left === 1 ? "Not quite. Last guess." : `Not quite. ${left} guesses left.`;
+}
+
+function record(won){
+  if (cur.practice) return;
+  const s = store.get("stats", { played:0, wins:0, streak:0, max:0, dist:[0,0,0,0,0], last:null });
+  if (s.last === cur.num) return;
+  s.played++;
+  if (won) {
+    s.wins++; s.dist[st.guesses.length]++;
+    s.streak = (s.last === cur.num - 1 && s.lastWon) ? s.streak + 1 : 1;
+    s.max = Math.max(s.max, s.streak);
+  } else s.streak = 0;
+  s.last = cur.num; s.lastWon = won;
+  store.set("stats", s);
+}
+
+function renderReveal(fresh){
+  renderMeta();
+  const won = st.status === "won";
+  const n = st.guesses.length + (won ? 1 : 0);
+  const solvedAlt = won && st.solvedWith && norm(st.solvedWith) !== norm(p.answer);
+  let rows = "", i = 0;
+  p.units.forEach(u => {
+    if (u.space) { rows += `<div class="b-space">· next word ·</div>`; return; }
+    rows += `<div class="b-row" style="animation-delay:${fresh ? 0.12 * i++ : 0}s">
+      <div class="b-enc">${u.e}</div><div class="b-arrow">→</div>
+      <div class="b-sound">${u.s}<small>/${u.ipa}/${u.note ? " · " + u.note : ""}</small></div>
+      <div class="b-ref">${refHtml(u.ref)}</div></div>`;
+  });
+  $("main").innerHTML = `
+    <section class="reveal">
+      <div class="verdict ${won ? "" : "lost"}">
+        <div class="small">${won ? (n === 1 ? "First try" : `Solved in ${n}`) + (st.hints ? ` · ${st.hints} hint${st.hints > 1 ? "s" : ""}` : "") : "Out of guesses"}</div>
+        <div class="from">${p.enc}</div>
+        <div class="answer">${p.answer}</div>
+        ${solvedAlt ? `<div class="note">${esc(st.solvedWith)} sounds the same, so it counts.</div>` : ""}
+      </div>
+      <div class="breakdown">${rows}</div>
+      <div class="actions">
+        <button class="btn" id="share">Share result</button>
+        <button class="btn alt" id="more">${cur.practice ? "More puzzles" : "Practice"}</button>
+      </div>
+      <textarea class="sharebox" id="sharebox" rows="4" readonly></textarea>
+      ${cur.practice ? "" : `<div class="next">Next puzzle in <b id="cd"></b></div>`}
+    </section>`;
+  $("share").addEventListener("click", share);
+  $("more").addEventListener("click", () => openModal("mArch"));
+  tick();
+}
+
+function shareText(){
+  const won = st.status === "won";
+  const squares = st.guesses.map(() => "⬛").join("") + (won ? "🟩" : "");
+  const score = won ? `${st.guesses.length + 1}/${MAX}` : `X/${MAX}`;
+  return `Linguistica · Decode #${cur.num}${cur.practice ? " (practice)" : ""}\n${p.enc}\n${squares} ${score}${st.hints ? "  " + "💡".repeat(st.hints) : ""}`;
+}
+async function share(){
+  const t = shareText();
+  try { await navigator.clipboard.writeText(t); toast("Copied to clipboard"); }
+  catch(e){ const b = $("sharebox"); b.style.display = "block"; b.value = t; b.focus(); b.select(); toast("Copy the text below"); }
+}
+
+function tick(){
+  const el = $("cd"); if (!el) return;
+  const ms = today.getTime() + dayMs - Date.now();
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
+  el.textContent = `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+setInterval(tick, 1000);
+
+/* ---------- Modals ---------- */
+function openModal(id){
+  if (id === "mStats") renderStats();
+  if (id === "mArch") renderArchive();
+  $(id).classList.add("open");
+}
+document.querySelectorAll(".scrim").forEach(s => s.addEventListener("click", e => {
+  if (e.target === s || e.target.hasAttribute("data-close")) s.classList.remove("open");
+}));
+$("bHelp").onclick = () => openModal("mHelp");
+$("bStats").onclick = () => openModal("mStats");
+$("bArch").onclick = () => openModal("mArch");
+$("backToday").onclick = () => { $("mArch").classList.remove("open"); load(todayNum, false); };
+
+function renderStats(){
+  const s = store.get("stats", { played:0, wins:0, streak:0, max:0, dist:[0,0,0,0,0] });
+  $("statsGrid").innerHTML = [
+    [s.played, "Played"], [s.played ? Math.round(100 * s.wins / s.played) : 0, "Win %"],
+    [s.streak, "Streak"], [s.max, "Best"]
+  ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+  const top = Math.max(1, ...s.dist);
+  const todays = !cur.practice && st.status === "won" ? st.guesses.length : -1;
+  $("dist").innerHTML = s.dist.map((c, i) =>
+    `<div><span style="width:10px">${i + 1}</span><div class="bar ${i === todays ? "hl" : ""}" style="width:${Math.max(8, 100 * c / top)}%">${c}</div></div>`).join("");
+}
+
+function renderArchive(){
+  const items = [];
+  for (let n = todayNum - 1; n >= Math.max(1, todayNum - PUZZLES.length + 1); n--) items.push(n);
+  const list = $("archList");
+  if (!items.length) { list.innerHTML = `<p style="color:var(--muted)">No earlier puzzles yet.</p>`; return; }
+  list.innerHTML = items.map(n => {
+    const pz = puzzleFor(n), ps = store.get("p-" + n, null), ds = store.get("d-" + n, null);
+    const done = (ps && ps.status === "won") || (ds && ds.status === "won");
+    return `<button data-n="${n}"><span><span class="enc">${pz.enc}</span><br><span class="lv">#${n} · ${pz.level}</span></span>
+      <span class="lv ${done ? "done" : ""}">${done ? "Solved ✓" : "Play →"}</span></button>`;
+  }).join("");
+  list.querySelectorAll("button").forEach(b => b.onclick = () => { $("mArch").classList.remove("open"); load(+b.dataset.n, true); });
+}
+
+let tt;
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+window.addEventListener("resize", () => { const e = $("enc"); if (e) sizeEncoded(e); });
+
+load(todayNum, false);
+if (!store.get("seenHelp", false)) { store.set("seenHelp", true); openModal("mHelp"); }
+</script>
+<script src="../../shared/shell.js"></script>
+</body>
+</html>

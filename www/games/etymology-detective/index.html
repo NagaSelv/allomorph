@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linguistica · Etymology Detective</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<style>
+  /* Shared Linguistica tokens */
+  :root{
+    --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+    --accent:#D9472B; --good:#2F7D5B; --brass:#B08D57; --brass-soft:#EFE4CF;
+    --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D;
+      --accent:#F06A4C; --good:#5BB88D; --brass:#C9A66B; --brass-soft:#3A3122; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;padding:0 16px 0;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 4px 14px;border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+  .brand span{color:var(--accent)}
+  .brand small{display:block;font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .dots{display:flex;gap:5px;align-items:center}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .dots i.on{background:var(--ink)} .dots i.done{background:var(--brass)}
+  .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:16px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  #main{flex:1;display:flex;flex-direction:column}
+
+  .casehead{font:700 24px var(--serif);margin-top:12px}
+  .casehead small{display:block;font:500 13px var(--sans);color:var(--muted);margin-top:2px;letter-spacing:.02em}
+  .clues{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .clue{padding:11px 13px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+  .clue.new{animation:fade .35s}
+  .clue .k{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+  .clue .v{font:17px/1.4 var(--serif);margin-top:2px}
+  .clue.locked{border-style:dashed;background:transparent;color:var(--muted);font-size:13px;padding:9px 13px}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .meter{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+  .meter .st{color:var(--brass);letter-spacing:.08em;font-size:15px}
+
+  .boxes{display:flex;justify-content:center;gap:5px;margin-top:18px;flex-wrap:nowrap}
+  .bx{flex:0 1 40px;aspect-ratio:.82;max-width:40px;border-radius:9px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;font:700 22px var(--serif)}
+  .bx.f{border-color:var(--ink)}
+  .boxes.solved .bx{background:var(--good);border-color:var(--good);color:#fff}
+  .boxes.closed .bx{background:var(--brass);border-color:var(--brass);color:#fff}
+  .boxes.shake{animation:shake .42s}
+  @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+  .feedback{min-height:20px;text-align:center;font-size:14px;margin-top:10px;font-weight:500;color:var(--accent)}
+  .feedback.good{color:var(--good)}
+  .actions{display:flex;justify-content:center;gap:18px}
+  .ghostbtn{border:none;background:none;padding:8px 4px;font-size:14px;font-weight:500;color:var(--muted)}
+  .ghostbtn:hover{color:var(--ink)}
+
+  .kb{position:sticky;bottom:0;background:var(--paper);padding:12px 0 18px;margin-top:auto}
+  .kr{display:flex;gap:5px;justify-content:center;margin-bottom:6px}
+  .key{flex:1;max-width:40px;height:50px;border:none;border-radius:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:15px;padding:0}
+  .key:active{background:var(--line)}
+  .key.wide{max-width:66px;flex:1.6;font-size:13px}
+  .key.go{background:var(--ink);color:var(--paper);box-shadow:none}
+  .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px}
+  .tile{font:700 19px var(--serif);letter-spacing:.06em;padding:11px 15px;border-radius:11px;border:none;background:var(--brass);color:#fff}
+  .tile.used{opacity:.2}
+  .tilehint{text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--ink);color:var(--paper);padding:0 20px;font-weight:600;font-size:15px;width:100%}
+  .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .row2{display:flex;gap:8px}
+  .row2 .btn{flex:1}
+
+  /* Case file */
+  .file{animation:fade .45s}
+  .fword{font:700 42px/1.05 var(--serif);letter-spacing:.03em;text-align:center;margin-top:10px}
+  .fpos{text-align:center;font:italic 15px var(--serif);color:var(--muted);margin-top:4px}
+  .fmean{text-align:center;font:18px/1.4 var(--serif);margin-top:8px}
+  .journey{margin-top:18px;border-left:2px solid var(--brass);padding-left:14px;display:flex;flex-direction:column;gap:10px}
+  .jstep{position:relative;font-size:14px;line-height:1.35}
+  .jstep::before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--brass)}
+  .jstep b{font:700 16px var(--serif)}
+  .jstep span{color:var(--muted)}
+  .fact{font-size:14px;line-height:1.5;margin-top:16px;padding:12px 14px;background:var(--paper);border-radius:10px}
+  .source{font-size:11px;color:var(--muted);margin-top:8px}
+  .mof{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  .mof .stmt{font:19px/1.4 var(--serif);margin-top:6px}
+  .mofb{display:flex;gap:8px;margin-top:12px}
+  .mofb button{flex:1;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:600}
+  .mofb button.right{background:var(--good);border-color:var(--good);color:#fff}
+  .mofb button.wrong{border-color:var(--accent);color:var(--accent)}
+  .mofb button:disabled{cursor:default}
+  .expl{font-size:14px;line-height:1.5;margin-top:10px;animation:fade .35s}
+  .expl b{color:var(--good)} .expl b.no{color:var(--accent)}
+  .earned{text-align:center;font-size:30px;color:var(--brass);letter-spacing:.12em;margin:16px 0 4px}
+  .earned-note{text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px}
+
+  .total{text-align:center;padding:24px 0 4px}
+  .total .big{font:700 56px/1 var(--serif)}
+  .total .big small{font-size:26px;color:var(--muted);font-weight:500}
+  .rr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .rr .t{font:700 17px var(--serif);letter-spacing:.04em}
+  .rr .c{color:var(--muted);font-size:13px;margin-right:10px}
+  .rr .s{color:var(--brass);letter-spacing:.08em;white-space:nowrap}
+  .share{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:12px;font:15px/1.5 var(--sans);resize:none;margin-top:16px}
+  .two{display:flex;gap:10px;margin-top:10px;padding-bottom:28px}
+  .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><small>Linguistica</small>Etymology Detective<span>.</span></div>
+    <div class="dots" id="dots"></div>
+  </header>
+  <div id="main"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Cases (format from the brief). Checked against the sources listed per case. ---------- */
+const CASES = [
+  { word:"DISASTER", pos:"noun", level:"Easy",
+    era:"Entered English in the 1590s",
+    route:"Latin → Italian → French → English",
+    originalSense:"Being born under a bad alignment of the stars",
+    roots:"dis- (“bad, ill”) + astro (“star”)",
+    meaning:"A sudden event that causes great damage or loss.",
+    journey:[["Latin astrum","star"],["Italian disastro","ill-starred event"],["French désastre",""],["English disaster","1590s"]],
+    fact:"It comes from astrology: an “ill-starred” event was blamed on the planets.",
+    myth:{ statement:"“Disaster” first meant a shipwreck.", answer:"myth", explanation:"It first meant bad luck blamed on the stars." },
+    source:"Etymonline, “disaster”" },
+  { word:"QUARANTINE", pos:"noun", level:"Medium",
+    era:"Its isolation sense entered English in the 1600s",
+    route:"Italian (Venetian) → English",
+    originalSense:"A period of forty days",
+    roots:"quaranta (“forty”) + giorni (“days”)",
+    meaning:"A period of isolation to stop a disease from spreading.",
+    journey:[["Venetian quaranta giorni","forty days"],["Italian quarantena",""],["English quarantine","isolation sense, 1600s"]],
+    fact:"During plague outbreaks, ships arriving in Venice had to wait forty days before anyone could land.",
+    myth:{ statement:"The first known isolation rule, in Ragusa (now Dubrovnik) in 1377, set 30 days, not 40.", answer:"fact", explanation:"Ragusa's 1377 law set a 30-day “trentino”. The period was later extended to 40 days." },
+    source:"Etymonline, “quarantine”; CDC Emerging Infectious Diseases, “Etymologia: Quarantine” (2013)" },
+  { word:"NICE", pos:"adjective", level:"Hard",
+    era:"Entered English around 1300",
+    route:"Latin → Old French → English",
+    originalSense:"Foolish, ignorant",
+    roots:"ne- (“not”) + scire (“to know”)",
+    meaning:"Pleasant, agreeable or kind.",
+    journey:[["Latin nescius","ignorant"],["Old French nice","silly, simple"],["English nice","c. 1300, foolish"],["Today","pleasant"]],
+    fact:"Over centuries it drifted from “foolish” to “fussy” to “precise”, and only later to “pleasant”.",
+    myth:{ statement:"“Nice” and “science” share a Latin root.", answer:"fact", explanation:"Both come from scire, “to know”. Nescius meant “not knowing”." },
+    source:"Etymonline, “nice”" },
+  { word:"BROADCAST", pos:"noun / verb", level:"Medium",
+    era:"First recorded in the 1760s",
+    route:"Built in English from two words: one Old English, one borrowed from Old Norse",
+    originalSense:"Scattering seed widely by hand",
+    roots:"brād (Old English, “wide”) + kasta (Old Norse, “to throw”)",
+    meaning:"To send out a programme by radio or TV; a programme sent out this way.",
+    journey:[["Old English brād + Old Norse kasta","wide + throw"],["broadcast","1767, sowing seed by hand"],["Radio","1920s"],["Today","TV and media"]],
+    fact:"Radio borrowed a farming word: the signal is scattered widely, like seed across a field.",
+    myth:{ statement:"“Broadcast” was first used for radio in the 1920s.", answer:"fact", explanation:"The radio sense is recorded from 1921–22. Before that it meant sowing seed, or spreading something widely." },
+    source:"Etymonline, “broadcast” and “cast”" },
+  { word:"SALARY", pos:"noun", level:"Easy",
+    era:"Entered English in the 1300s",
+    route:"Latin → Anglo-French → English",
+    originalSense:"A regular payment from the Roman state to officials",
+    roots:"sal (“salt”)",
+    meaning:"Fixed, regular pay for work, usually stated per year.",
+    journey:[["Latin sal","salt"],["Latin salarium","a regular payment"],["Anglo-French salarie",""],["English salary","1300s"]],
+    fact:"Salary is built on Latin sal, salt, but nobody knows how salt came to be linked with pay.",
+    myth:{ statement:"Roman soldiers were paid in salt, which is where “salary” comes from.", answer:"myth", explanation:"No ancient source says soldiers were paid in salt. Salarium was a fixed payment to officials. The word's link to salt is real but unexplained." },
+    source:"Merriam-Webster, “salary” (etymology note); Wordorigins.org, “salary”" },
+];
+const CLUE_NAMES = ["Era & route", "Original sense", "Roots", "Current meaning"];
+const LAST = CLUE_NAMES.length;
+
+/* ---------- State ---------- */
+let idx, results, c;
+const $ = id => document.getElementById(id);
+const C = () => CASES[idx];
+const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const clueStars = n => n <= 2 ? 3 : n === 3 ? 2 : 1;   // clue 1–2: 3 stars, clue 3: 2, clue 4: 1; closing the case: 0
+
+function reset(){ idx = 0; results = []; start(); }
+function start(){
+  const k = C();
+  c = { shown: 1, typed: "", fb: "", fbCls: "", status: "open" };
+  renderCase();
+}
+
+/* ---------- Case screen ---------- */
+function clueText(k, n){ return [`${k.era}<br><span style="color:var(--muted);font-size:15px">${k.route}</span>`, k.originalSense, k.roots, k.meaning][n]; }
+function renderCase(shake){
+  const k = C(), n = k.word.length;
+  $("dots").innerHTML = CASES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
+  const clues = CLUE_NAMES.map((name, i) => i < c.shown
+    ? `<div class="clue ${i === c.shown - 1 && c.animClue !== c.shown ? "new" : ""}"><div class="k">Clue ${i + 1} · ${name}</div><div class="v">${clueText(k, i)}</div></div>`
+    : `<div class="clue locked">Clue ${i + 1} · ${name}</div>`).join("");
+  setTimeout(() => { c.animClue = c.shown; }, 0);
+  const word = c.typed;
+  $("main").innerHTML = `
+    <section class="card">
+      <div class="top"><span class="pill">${k.level}</span><span class="label">Case ${idx + 1} of ${CASES.length}</span></div>
+      <div class="casehead">The case of the hidden word<small>${n} letters · ${k.pos}</small></div>
+      <div class="clues">${clues}</div>
+      <div class="meter"><span>Solve now for</span><span class="st">${starStr(clueStars(c.shown))}</span></div>
+      <div class="boxes ${shake ? "shake" : ""}" id="boxes">${Array.from({length: n}, (_, i) => `<div class="bx ${word[i] ? "f" : ""}">${word[i] || ""}</div>`).join("")}</div>
+      <div class="feedback ${c.fbCls}">${c.fb}</div>
+      <div class="actions">${c.shown >= LAST ? `<button class="ghostbtn" id="close">Close the case</button>` : `<button class="ghostbtn" id="nextClue">Next clue →</button>`}</div>
+    </section>
+    <div class="kb" id="kb"></div>`;
+  {
+    const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "+ZXCVBNM-"];
+    $("kb").innerHTML = ROWS.map(r => `<div class="kr">${r.split("").map(ch =>
+      ch === "+" ? `<button class="key wide go" data-k="Enter">Enter</button>`
+      : ch === "-" ? `<button class="key wide" data-k="Backspace" aria-label="Delete">⌫</button>`
+      : `<button class="key" data-k="${ch}">${ch}</button>`).join("")}</div>`).join("");
+    $("kb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); };
+    if (c.shown >= LAST) $("close").onclick = closeCase;
+    else $("nextClue").onclick = () => { c.shown++; c.fb = ""; renderCase(); };
+  }
+}
+
+function back(){ c.typed = c.typed.slice(0, -1); renderCase(); }
+function press(k){
+  if (c.status !== "open") return;
+  if (k === "Enter") submit();
+  else if (k === "Backspace") back();
+  else if (/^[a-zA-Z]$/.test(k) && c.typed.length < C().word.length) { c.typed += k.toUpperCase(); c.fb = ""; renderCase(); }
+}
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || !c || c.status !== "open") return;
+  press(e.key);
+});
+
+function submit(){
+  const k = C();
+  if (c.typed.length !== k.word.length) return;
+  if (c.typed === k.word) { c.status = "solved"; c.solvedOn = c.shown; return caseFile(); }
+  const wrong = c.typed;
+  c.typed = "";
+  if (c.shown < LAST) { c.shown++; c.fb = `Not ${wrong}. Clue ${c.shown} unlocked.`; }
+  else c.fb = `Not ${wrong}. Keep guessing, or close the case.`;
+  c.fbCls = "";
+  renderCase(true);
+}
+function closeCase(){ c.status = "closed"; c.solvedOn = null; caseFile(); }
+
+/* ---------- Case file + Myth or Fact ---------- */
+function caseFile(){
+  const k = C();
+  const base = c.status === "solved" ? clueStars(c.solvedOn) : 0;
+  $("main").innerHTML = `
+    <section class="card file">
+      <div class="top"><span class="pill">${c.status === "solved" ? `Solved on clue ${c.solvedOn}` : "Case closed"}</span><span class="label">Case file ${idx + 1}</span></div>
+      <div class="boxes ${c.status === "solved" ? "solved" : "closed"}" style="margin-top:16px">${[...k.word].map(ch => `<div class="bx">${ch}</div>`).join("")}</div>
+      <div class="fpos">${k.pos}</div>
+      <div class="fmean">${k.meaning}</div>
+      <div class="label" style="margin-top:18px">The journey</div>
+      <div class="journey">${k.journey.map(([w, s]) => `<div class="jstep"><b>${w}</b>${s ? ` <span>· ${s}</span>` : ""}</div>`).join("")}</div>
+      <div class="fact">${k.fact}</div>
+      <div class="source">Source: ${k.source}</div>
+      <div class="mof">
+        <div class="label">Myth or fact?</div>
+        <div class="stmt">${k.myth.statement}</div>
+        <div class="expl"><b class="${k.myth.answer === "myth" ? "no" : ""}">${k.myth.answer === "myth" ? "Myth." : "Fact."}</b> ${k.myth.explanation}</div>
+      </div>
+      <div id="after"></div>
+    </section>`;
+  results[idx] = { word: k.word, clue: c.solvedOn, stars: base };
+  const note = c.status === "closed" ? "Case closed: no stars." : `Solved on clue ${c.solvedOn}.`;
+  $("after").innerHTML = `<div class="earned">${starStr(base)}</div><div class="earned-note">${note}</div>
+    <button class="btn" id="next">${idx + 1 < CASES.length ? "Next case" : "See results"}</button>`;
+  $("next").onclick = () => { idx++; idx < CASES.length ? start() : renderResults(); window.scrollTo({ top: 0 }); };
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- Results ---------- */
+const clueLabel = r => r.clue ? `clue ${r.clue}` : "closed";
+function shareText(){
+  const total = results.reduce((a, r) => a + r.stars, 0);
+  return `Etymology Detective ${total}/${CASES.length * 3}\n` + results.map(r => `${starStr(r.stars)}  ${clueLabel(r)}`).join("\n");
+}
+function renderResults(){
+  $("dots").innerHTML = CASES.map(() => `<i class="done"></i>`).join("");
+  const total = results.reduce((a, r) => a + r.stars, 0);
+  $("main").innerHTML = `<section class="card">
+    <div class="total"><div class="label">Cases closed today</div><div class="big">${total}<small> / ${CASES.length * 3}</small></div></div>
+    <div style="margin-top:16px;border-top:1px solid var(--line)">${results.map(r => `<div class="rr"><span class="t">${r.word}</span><span><span class="c">${clueLabel(r)}</span><span class="s">${starStr(r.stars)}</span></span></div>`).join("")}</div>
+    <textarea class="share" id="share" rows="${results.length + 1}" readonly>${shareText()}</textarea>
+    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
+  </section>`;
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
+    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
+  };
+  $("again").onclick = reset;
+}
+let tt;
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+reset();
+</script>
+<script src="../../shared/shell.js"></script>
+</body>
+</html>

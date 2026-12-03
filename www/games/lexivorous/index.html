@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linguistica · Lexivorous</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<style>
+  /* Shared Linguistica tokens (same as Decode, Orbitle, Limina) */
+  :root{
+    --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+    --accent:#D9472B; --good:#2F7D5B; --you:#2D5DA8; --them:#D9472B;
+    --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D;
+      --accent:#F06A4C; --good:#5BB88D; --you:#7FA6E8; --them:#F06A4C; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 20px 32px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+  .brand span{color:var(--accent)}
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;color:var(--muted)}
+  .pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line)}
+  .label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .center{text-align:center}
+  .big{font-family:var(--serif);font-weight:700;font-size:52px;letter-spacing:.04em;line-height:1.05;margin-top:6px}
+  .you{color:var(--you)} .them{color:var(--them)}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--ink);color:var(--paper);padding:0 20px;font-weight:600;font-size:15px;width:100%}
+  .btn:disabled{opacity:.35;cursor:default}
+  .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line);width:auto}
+  .feedback{min-height:20px;text-align:center;font-size:14px;margin:10px 0;color:var(--accent);font-weight:500}
+
+  /* Ladder */
+  .hero{padding:30px 0 10px}
+  .ladder{margin:20px 0;border-top:1px solid var(--line)}
+  .rung{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  .rung .n{font-size:11px;font-weight:600;color:var(--muted)}
+  .rung .w{font-family:var(--serif);font-size:18px;letter-spacing:.04em}
+  .rung .w.hidden{font-family:var(--sans);font-size:14px;color:var(--muted)}
+  .rung .r{font-size:12px;font-weight:600}
+  .rung.next{background:var(--card)}
+  .r.win{color:var(--good)} .r.loss{color:var(--accent)}
+
+  /* Fight */
+  .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px;margin-top:24px}
+  .versus .side .label{font-size:11px}
+  .versus .w{font-family:var(--serif);font-weight:700;font-size:28px;letter-spacing:.04em;margin-top:2px}
+  .versus .vs{font-size:12px;color:var(--muted);padding-bottom:8px}
+  .timer{margin-top:20px;display:flex;align-items:center;gap:10px}
+  .track{flex:1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+  .fill{height:100%;background:var(--ink);transition:width .1s linear}
+  .fill.low{background:var(--accent)}
+  .secs{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;width:34px;text-align:right}
+  .built{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;min-height:54px;margin-top:22px}
+  .bc{width:40px;height:50px;border-radius:10px;background:var(--card);border:1.5px solid var(--ink);display:grid;place-items:center;font:700 24px var(--serif)}
+  .bc.you{border-color:var(--you)} .bc.them{border-color:var(--them)}
+  .bc.empty{border-style:dashed;border-color:var(--line)}
+  .pool{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:6px}
+  .tile{width:46px;height:52px;border:none;border-radius:10px;font:700 24px var(--serif);color:#fff;padding:0;transition:opacity .15s, transform .1s}
+  .tile:active{transform:scale(.94)}
+  .tile.you{background:var(--you)} .tile.them{background:var(--them)}
+  .tile.used{opacity:.2}
+  .controls{display:flex;gap:8px;margin-top:20px}
+  .controls .btn{flex:1}
+  .key{display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--muted);margin-top:12px}
+  .key i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+
+  /* Result */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-align:center}
+  .card .w{font-family:var(--serif);font-weight:700;font-size:20px;letter-spacing:.03em;margin:6px 0 2px;word-break:break-all}
+  .card .s{font-size:12px;color:var(--muted)}
+  .card.won{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+  .path{font-family:var(--serif);font-size:18px;line-height:1.5;margin-top:16px;letter-spacing:.03em;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 0}
+  .path .arr{color:var(--muted);font-size:15px;margin:0 6px}
+  .score{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:22px 0}
+  .score b{display:block;font-family:var(--serif);font-size:30px}
+  .score span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .share{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;font:15px/1.5 var(--sans);resize:none;text-align:center;margin-top:6px}
+  .next{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
+  .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand">Lexivorous<span>.</span></div></header>
+  <div class="meta"><div id="mNum"></div><span class="pill" id="mPill"></span></div>
+  <main id="main"><div class="center" style="padding:60px 0;color:var(--muted)">Setting the table…</div></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="words.js"></script>
+<script src="rules.js"></script>
+<script src="daily.js"></script>
+<script>
+const R = LexRules, D = LexDaily;
+const FIGHT_SECS = 60;
+const $ = id => document.getElementById(id);
+const U = s => s.toUpperCase();
+
+/* ---------- Daily puzzle (local date) ---------- */
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const dayNum = Math.round((today - new Date(2026, 10, 1)) / 86400000);
+const SEED = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+const KEY = `lx-lexivorous-${SEED}`;
+let lex, daily, st;
+
+function newState(){
+  return { word: daily.start, path: [daily.start], fight: 0, results: [], live: null, done: false };
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} }
+
+/* ---------- Screens ---------- */
+function meta(){
+  $("mNum").textContent = `#${dayNum + 1} · ${today.toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
+  $("mPill").textContent = st.done ? "Run over" : st.live ? `Fight ${st.fight + 1} of 6` : `${st.word.length} letters`;
+}
+
+function ladder(){
+  meta();
+  const rows = daily.fights.map((f, i) => {
+    const r = st.results[i];
+    const name = r ? `<span class="w">${U(f.opponent)}</span>` : `<span class="w hidden">a ${f.opponent.length}-letter word</span>`;
+    const res = r ? `<span class="r ${r.result}">${r.result === "win" ? "Eaten" : "Lost"}</span>` : i === st.fight ? `<span class="r">Next</span>` : "";
+    return `<div class="rung ${i === st.fight && !st.done ? "next" : ""}"><span class="n">${i + 1}</span>${name}${res}</div>`;
+  }).join("");
+  $("main").innerHTML = `
+    <section class="hero center">
+      <div class="label">${st.fight === 0 ? "You start as" : "You are"}</div>
+      <div class="big you" style="font-size:${fit(st.word)}px">${U(st.word)}</div>
+    </section>
+    <div class="ladder">${rows}</div>
+    <button class="btn" id="go">Start fight ${st.fight + 1}</button>
+    <div class="next">You'll have ${FIGHT_SECS} seconds to make one word from both sets of letters.</div>`;
+  $("go").onclick = startFight;
+}
+
+function startFight(){
+  const f = daily.fights[st.fight];
+  const ai = D.aiPlay(st.word, f, lex, SEED * 31 + st.fight);
+  st.live = { start: Date.now(), ai };
+  save();
+  fight();
+}
+
+let picked = [], timerId = null, tiles = [];
+function fight(){
+  meta();
+  const f = daily.fights[st.fight];
+  tiles = [...st.word].map(c => ({ c, side: "you" })).concat([...f.opponent].map(c => ({ c, side: "them" })));
+  picked = [];
+  $("main").innerHTML = `
+    <div class="versus">
+      <div class="side"><div class="label">You</div><div class="w you">${U(st.word)}</div></div>
+      <div class="vs">eats</div>
+      <div class="side" style="text-align:right"><div class="label">Opponent ${st.fight + 1}</div><div class="w them">${U(f.opponent)}</div></div>
+    </div>
+    <div class="timer"><div class="track"><div class="fill" id="fill"></div></div><span class="secs" id="secs"></span></div>
+    <div class="built" id="built"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="pool" id="pool"></div>
+    <div class="key"><span><i style="background:var(--you)"></i>your letters</span><span><i style="background:var(--them)"></i>opponent's letters</span></div>
+    <div class="controls">
+      <button class="btn alt" id="del" aria-label="Delete">⌫</button>
+      <button class="btn alt" id="clr">Clear</button>
+      <button class="btn" id="eat">Eat</button>
+    </div>`;
+  $("del").onclick = () => { picked.pop(); drawBuilt(); };
+  $("clr").onclick = () => { picked = []; drawBuilt(); };
+  $("eat").onclick = submit;
+  drawBuilt();
+  clearInterval(timerId);
+  timerId = setInterval(tick, 100); tick();
+}
+
+function drawBuilt(){
+  if (!$("pool")) return;
+  $("pool").innerHTML = tiles.map((t, i) => `<button class="tile ${t.side} ${picked.includes(i) ? "used" : ""}" data-i="${i}">${U(t.c)}</button>`).join("");
+  $("pool").querySelectorAll(".tile").forEach(b => b.onclick = () => pick(+b.dataset.i));
+  $("built").innerHTML = picked.length
+    ? picked.map(i => `<div class="bc ${tiles[i].side}">${U(tiles[i].c)}</div>`).join("")
+    : `<div class="bc empty"></div><div class="bc empty"></div><div class="bc empty"></div>`;
+  $("eat").disabled = picked.length < 3;
+}
+function pick(i){ if (!picked.includes(i)) { picked.push(i); $("fb").textContent = ""; drawBuilt(); } }
+
+function elapsed(){ return (Date.now() - st.live.start) / 1000; }
+function tick(){
+  const left = Math.max(0, FIGHT_SECS - elapsed());
+  if ($("fill")) { $("fill").style.width = (100 * left / FIGHT_SECS) + "%"; $("fill").classList.toggle("low", left < 10); }
+  if ($("secs")) $("secs").textContent = Math.ceil(left) + "s";
+  if (left <= 0) finish(null, FIGHT_SECS);
+}
+
+function submit(){
+  const word = picked.map(i => tiles[i].c).join("");
+  const f = daily.fights[st.fight];
+  const check = R.checkWord(word, st.word, f.opponent, lex.dict);
+  if (!check.ok) { $("fb").textContent = check.reasons[0].msg; return; }
+  finish(word, Math.round(elapsed() * 10) / 10);
+}
+
+function finish(word, time){
+  clearInterval(timerId);
+  const f = daily.fights[st.fight];
+  const ai = st.live.ai;
+  const result = ai ? R.fightResult(word, time, ai, f.aiTime) : (word ? "win" : "loss");
+  st.results.push({ opponent: f.opponent, word, time, ai, aiTime: f.aiTime, result });
+  st.live = null;
+  if (result === "win") { st.word = word; st.path.push(word); st.fight++; }
+  if (result === "loss" || st.fight >= daily.fights.length) st.done = true;
+  save();
+  outcome();
+}
+
+function outcome(){
+  meta();
+  const r = st.results[st.results.length - 1];
+  const why = !r.word ? "Time ran out before you made a word."
+    : r.result === "win" ? (r.ai && r.word.length === r.ai.length ? "Same length, but you were faster." : "Longer word wins.")
+    : (r.word.length === (r.ai || "").length ? "Same length, but the AI was faster." : "The AI's word was longer.");
+  $("main").innerHTML = `
+    <section class="hero center">
+      <div class="label">Fight ${st.results.length} · ${U(r.opponent)}</div>
+      <div class="big ${r.result === "win" ? "you" : "them"}" style="font-size:40px">${r.result === "win" ? "Eaten" : "Eaten by it"}</div>
+      <div class="next" style="margin-top:6px">${why}</div>
+    </section>
+    <div class="cards">
+      <div class="card ${r.result === "win" ? "won" : ""}"><div class="label">You</div><div class="w you">${r.word ? U(r.word) : "—"}</div>
+        <div class="s">${r.word ? `${r.word.length} letters · ${r.time}s` : "no word"}</div></div>
+      <div class="card ${r.result === "loss" ? "won" : ""}"><div class="label">AI</div><div class="w them">${r.ai ? U(r.ai) : "—"}</div>
+        <div class="s">${r.ai ? `${r.ai.length} letters · ${r.aiTime}s` : "no word"}</div></div>
+    </div>
+    <div style="margin-top:22px"><button class="btn" id="go">${st.done ? "See your run" : `You are now ${U(st.word)} · Next fight`}</button></div>`;
+  $("go").onclick = () => st.done ? end() : ladder();
+}
+
+function shareLine(){
+  const sq = daily.fights.map((_, i) => st.results[i] ? (st.results[i].result === "win" ? "🟩" : "🟥") : "⬜").join("");
+  return `Lexivorous #${dayNum + 1} ${sq} — grew to ${st.word.length} letters`;
+}
+function end(){
+  meta();
+  const beaten = st.results.filter(r => r.result === "win").length;
+  $("main").innerHTML = `
+    <section class="hero center">
+      <div class="label">${beaten === 6 ? "You ate all six" : `Beaten by opponent ${st.results.length}`}</div>
+      <div class="big you" style="font-size:${fit(st.word)}px">${U(st.word)}</div>
+    </section>
+    <div class="path">${st.path.map((w, i) => `<span>${i ? '<span class="arr">→</span>' : ""}${U(w)}</span>`).join("")}</div>
+    <div class="score">
+      <div><b>${st.word.length}</b><span>Letters</span></div>
+      <div><b>${beaten}</b><span>Opponents</span></div>
+      <div><b>${st.word.length + beaten}</b><span>Score</span></div>
+    </div>
+    <textarea class="share" id="share" rows="2" readonly>${shareLine()}</textarea>
+    <div style="margin-top:10px"><button class="btn" id="copy">Copy result</button></div>
+    <div class="next">One run a day. A new word to grow tomorrow.</div>`;
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(shareLine()); toast("Copied"); }
+    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
+  };
+}
+
+function fit(w){ return Math.min(52, Math.floor((Math.min(window.innerWidth, 460) - 40) / (w.length * 0.78))); }
+let tt;
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+
+// Physical keyboard during a fight: a letter takes the first free tile with that letter
+document.addEventListener("keydown", e => {
+  if (!st || !st.live || e.metaKey || e.ctrlKey) return;
+  if (e.key === "Backspace") { picked.pop(); drawBuilt(); }
+  else if (e.key === "Enter") submit();
+  else if (/^[a-zA-Z]$/.test(e.key)) {
+    const c = e.key.toLowerCase();
+    const i = tiles.findIndex((t, j) => t.c === c && !picked.includes(j));
+    if (i >= 0) pick(i); else $("fb").textContent = `No ${U(c)} left in the pool`;
+  }
+});
+
+/* ---------- Boot ---------- */
+setTimeout(() => {
+  lex = { words: LEX_WORDS, dict: new Set(LEX_WORDS), common: LEX_COMMON, starters: LEX_STARTERS, opponents: LEX_OPP };
+  daily = D.makeDaily(SEED, lex);
+  try { st = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!st) st = newState();
+  if (st.done) end();
+  else if (st.live) { if ((Date.now() - st.live.start) / 1000 >= FIGHT_SECS) finish(null, FIGHT_SECS); else fight(); }
+  else ladder();
+}, 20);
+</script>
+<script src="../../shared/shell.js"></script>
+</body>
+</html>

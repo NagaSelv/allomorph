@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linguistica · Tip of the Slung</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<style>
+  /* Shared Linguistica tokens */
+  :root{
+    --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+    --accent:#D9472B; --good:#2F7D5B; --brass:#B08D57; --brass-soft:#EFE4CF;
+    --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D;
+      --accent:#F06A4C; --good:#5BB88D; --brass:#C9A66B; --brass-soft:#3A3122; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;padding:0 16px;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 4px 14px;border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+  .brand span{color:var(--accent)}
+  .brand small{display:block;font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .dots{display:flex;gap:5px;align-items:center}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .dots i.on{background:var(--ink)} .dots i.done{background:var(--brass)}
+  .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:16px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  #main{flex:1;display:flex;flex-direction:column}
+
+  .clue{font:26px/1.3 var(--serif);margin-top:12px}
+  .lens{font:500 15px var(--sans);color:var(--muted);margin-top:6px}
+  .clue .or{font-style:italic;color:var(--brass)}
+  .mk{color:var(--brass);font-weight:700;font-style:normal}
+  .swapnote{font-size:13px;color:var(--muted);margin-top:4px}
+  .swapnote b{color:var(--brass);text-transform:uppercase}
+  .silly{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--brass-soft)}
+  .silly .k{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+  .silly .v{font:italic 22px var(--serif);margin-top:2px}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .meter{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+  .meter .st{color:var(--brass);letter-spacing:.08em;font-size:15px}
+
+  .answer{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:18px}
+  .aw{display:flex;gap:3px;align-items:center}
+  .bx{width:30px;height:38px;border-radius:7px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;font:700 19px var(--serif)}
+  .bx.f{border-color:var(--ink)}
+  .hy{font:700 18px var(--serif);color:var(--muted)}
+  .answer.solved .bx{background:var(--good);border-color:var(--good);color:#fff}
+  .answer.shown .bx{background:var(--brass);border-color:var(--brass);color:#fff}
+  .answer.shake{animation:shake .42s}
+  @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+  .feedback{min-height:20px;text-align:center;font-size:14px;margin-top:10px;font-weight:500;color:var(--accent)}
+  .feedback.info{color:var(--brass)}
+  .attempts{display:flex;gap:5px;justify-content:center;margin-top:6px}
+  .attempts i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+  .attempts i.used{background:var(--accent)}
+  .actions{display:flex;justify-content:center;gap:16px;margin-top:2px}
+  .ghostbtn{border:none;background:none;padding:8px 4px;font-size:14px;font-weight:500;color:var(--muted)}
+  .ghostbtn:hover{color:var(--ink)}
+
+  /* Sound tiles (Hint 2) */
+  .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px;padding:14px 8px;border-radius:12px;border:1px dashed var(--brass)}
+  .tw{display:flex;gap:2px;align-items:center;font:600 20px var(--serif)}
+  .ons{min-width:34px;height:40px;padding:0 9px;border-radius:9px;border:2px solid var(--brass);background:var(--card);color:var(--brass);font:700 20px var(--serif);text-transform:uppercase}
+  .ons.sel{background:var(--brass);color:#fff}
+  .rest{padding:0 2px}
+  .tilehint{width:100%;text-align:center;font-size:12px;color:var(--muted)}
+
+  .kb{position:sticky;bottom:0;background:var(--paper);padding:12px 0 18px;margin-top:auto}
+  .kr{display:flex;gap:5px;justify-content:center;margin-bottom:6px}
+  .key{flex:1;max-width:40px;height:50px;border:none;border-radius:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:15px;padding:0}
+  .key:active{background:var(--line)}
+  .key.wide{max-width:66px;flex:1.6;font-size:13px}
+  .key.go{background:var(--ink);color:var(--paper);box-shadow:none}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--ink);color:var(--paper);padding:0 20px;font-weight:600;font-size:15px;width:100%}
+  .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+
+  /* Reveal with the jumping sounds */
+  .stage{position:relative;margin-top:18px;padding:30px 0 8px;text-align:center}
+  .phrase{font:700 30px/1.25 var(--serif)}
+  .phrase .o{color:var(--brass)}
+  .fly{position:fixed;font:700 30px/1.25 var(--serif);color:var(--brass);pointer-events:none;z-index:30}
+  .pair{margin-top:14px;font:18px/1.6 var(--serif);text-align:center}
+  .pair .o{color:var(--brass);font-weight:700;text-transform:uppercase}
+  .pair .x{color:var(--muted);font-size:15px;margin:0 6px}
+  .pair .s{color:var(--muted);font-style:italic}
+  .meaning{text-align:center;font:17px/1.4 var(--serif);margin-top:12px}
+  .fact{font-size:14px;line-height:1.5;margin-top:14px;padding:12px 14px;border-left:2px solid var(--brass);background:var(--paper);border-radius:0 10px 10px 0}
+  .earned{text-align:center;font-size:30px;color:var(--brass);letter-spacing:.12em;margin-top:14px}
+  .earned-note{text-align:center;font-size:13px;color:var(--muted);margin:2px 0 14px}
+  .after{opacity:0;transition:opacity .4s}
+  .after.show{opacity:1}
+
+  .total{text-align:center;padding:24px 0 4px}
+  .total .big{font:700 56px/1 var(--serif)}
+  .total .big small{font-size:26px;color:var(--muted);font-weight:500}
+  .rr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .rr .t{font:16px/1.3 var(--serif)}
+  .rr .t i{color:var(--muted)}
+  .rr .s{color:var(--brass);letter-spacing:.08em;white-space:nowrap}
+  .share{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:12px;font:15px/1.5 var(--sans);resize:none;margin-top:16px}
+  .two{display:flex;gap:10px;margin-top:10px;padding-bottom:28px}
+  .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><small>Linguistica</small>Tip of the Slung<span>.</span></div>
+    <div class="dots" id="dots"></div>
+  </header>
+  <div id="main"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Puzzles ----------
+   Each phrase is a list of words. A swap word is { p: prefix, o: first sound (onset), r: rest };
+   other words are plain strings. `swap` gives the two swapped word positions.
+   The sensible side is written with its real spelling, since spelling can change after the swap. */
+const ALL = [
+  { level:"Easy", sensibleClue:"A severe setback", sillyClue:"an embarrassed raven",
+    silly:["a", {p:"",o:"bl",r:"ushing"}, {p:"",o:"cr",r:"ow"}],
+    sensible:["a", {p:"",o:"cr",r:"ushing"}, {p:"",o:"bl",r:"ow"}], swap:[1,2],
+    meaning:"A severe setback." },
+  { level:"Easy", sensibleClue:"A story full of falsehoods", sillyClue:"a bakery shortage",
+    silly:["a", {p:"",o:"l",r:"ack"}, "of", {p:"",o:"p",r:"ies"}],
+    sensible:["a", {p:"",o:"p",r:"ack"}, "of", {p:"",o:"l",r:"ies"}], swap:[1,3],
+    meaning:"A story full of falsehoods." },
+  { level:"Medium", sensibleClue:"Getting a blaze going", sillyClue:"arguing with a fibber",
+    silly:[{p:"",o:"f",r:"ighting"}, "a", {p:"",o:"l",r:"iar"}],
+    sensible:[{p:"",o:"l",r:"ighting"}, "a", {p:"",o:"f",r:"ire"}], swap:[0,2],
+    meaning:"Starting a fire." },
+  { level:"Hard", sensibleClue:"A small, snug corner", sillyClue:"a chef who's far too curious",
+    silly:["a", {p:"",o:"n",r:"osy"}, "little", {p:"",o:"c",r:"ook"}],
+    sensible:["a", {p:"",o:"c",r:"osy"}, "little", {p:"",o:"n",r:"ook"}], swap:[1,3],
+    accept:["COZYLITTLENOOK"],
+    meaning:"A small, snug corner." },
+  { level:"Hard", sensibleClue:"A bike that runs smoothly", sillyClue:"frozen water cooked thoroughly",
+    silly:["a", {p:"well-",o:"b",r:"oiled"}, {p:"",o:"",r:"icicle"}],
+    sensible:["a", {p:"well-",o:"",r:"oiled"}, {p:"",o:"b",r:"icycle"}], swap:[1,2],
+    meaning:"A smoothly working bike, or anything that runs smoothly.",
+    fact:"Spoonerisms are named after the Reverend William Spooner of Oxford, though most of the famous ones credited to him were probably invented by his students." },
+];
+const SPARE = { level:"Medium", sensibleClue:"Wash under running water", sillyClue:"rattle a skyscraper",
+    silly:[{p:"",o:"sh",r:"ake"}, "a", {p:"",o:"t",r:"ower"}],
+    sensible:[{p:"",o:"t",r:"ake"}, "a", {p:"",o:"sh",r:"ower"}], swap:[0,2],
+    meaning:"Wash under running water." };
+const PUZZLES = ALL;
+const MAX_TRIES = 5;
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const P = () => PUZZLES[idx];
+const wordText = w => typeof w === "string" ? w : w.p + w.o + w.r;
+const phrase = ws => ws.map(wordText).join(" ");
+// Answer words: the sensible phrase without a leading "a"
+const answerWords = p => (p.sensible[0] === "a" ? p.sensible.slice(1) : p.sensible).map(wordText);
+const sillyWords = p => (p.silly[0] === "a" ? p.silly.slice(1) : p.silly).map(wordText);
+const letters = s => s.toUpperCase().replace(/[^A-Z]/g, "");
+const lens = p => "(" + answerWords(p).map(w => w.split("-").map(x => x.length).join("-")).join(", ") + ")";
+const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
+
+let idx, results, g;
+function reset(){ idx = 0; results = []; start(); }
+function start(){
+  const p = P();
+  g = { typed: "", hints: 0, tries: 0, fb: "", fbCls: "", done: false, how: null };
+  render();
+}
+function starsNow(){
+  if (g.how === "shown") return 0;
+  return [3, 2, 1][g.hints];          // no hints 3 · one silly word 2 · the swapped sounds 1
+}
+
+/* ---------- Puzzle screen ---------- */
+function render(shake){
+  const p = P(), words = answerWords(p);
+  const total = letters(words.join("")).length;
+  $("dots").innerHTML = PUZZLES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
+  let k = 0;
+  const boxes = words.map(w => `<div class="aw">${[...w].map(ch => {
+    if (ch === "-") return `<span class="hy">-</span>`;
+    const c = g.typed[k++] || ""; return `<div class="bx ${c ? "f" : ""}">${c}</div>`;
+  }).join("")}</div>`).join("");
+  const nextHint = g.hints === 0 ? "Hint: one silly word" : g.hints === 1 ? "Hint: the swapped sounds" : null;
+  $("main").innerHTML = `
+    <section class="card">
+      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="label" style="margin-top:16px">Two meanings · one phrase</div>
+      <div class="clue">${p.sensibleClue},<br><span class="or">or</span> ${p.sillyClue}</div>
+      <div class="lens">${lens(p)}</div>
+      ${g.hints >= 1 ? `<div class="silly"><div class="k">Hint · the silly side</div><div class="v">${g.hints >= 2 ? sillyMarked(p) : sillyPartial(p)}</div>${g.hints >= 2 ? `<div class="swapnote">Swap <b>${p.silly[p.swap[0]].o || "∅"}</b> ⇄ <b>${p.silly[p.swap[1]].o || "∅"}</b></div>` : ""}</div>` : ""}
+      <div class="meter"><span>Solve now for</span><span class="st">${starStr(starsNow())}</span></div>
+      <div class="answer ${shake ? "shake" : ""}">${boxes}</div>
+      <div class="feedback ${g.fbCls}">${g.fb}</div>
+      <div class="attempts">${Array.from({length: MAX_TRIES}, (_, i) => `<i class="${i < g.tries ? "used" : ""}"></i>`).join("")}</div>
+      <div class="actions">
+        ${nextHint ? `<button class="ghostbtn" id="hint">💡 ${nextHint}</button>` : ""}
+        <button class="ghostbtn" id="show">Show answer</button>
+      </div>
+    </section>
+    <div class="kb" id="kb"></div>`;
+  const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "+ZXCVBNM-"];
+  $("kb").innerHTML = ROWS.map(r => `<div class="kr">${r.split("").map(ch =>
+    ch === "+" ? `<button class="key wide go" data-k="Enter">Enter</button>`
+    : ch === "-" ? `<button class="key wide" data-k="Backspace" aria-label="Delete">⌫</button>`
+    : `<button class="key" data-k="${ch}">${ch}</button>`).join("")}</div>`).join("");
+  $("kb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); };
+  if ($("hint")) $("hint").onclick = hint;
+  $("show").onclick = () => finish("shown");
+}
+
+// Hint 1: the silly phrase with one swapped word blanked out
+function sillyPartial(p){
+  const hide = p.swap[0];
+  return p.silly.map((w, i) => i === hide ? "_".repeat(wordText(w).length).replace(/_/g, "_\u200a") : wordText(w)).join(" ");
+}
+// Hint 2: the whole silly phrase with the swapped sounds marked
+function sillyMarked(p){
+  return p.silly.map((w, i) => typeof w === "string" || !p.swap.includes(i) ? wordText(w)
+    : `${w.p}<span class="mk">${w.o}</span>${w.r}`).join(" ");
+}
+function hint(){ if (g.hints < 2) { g.hints++; g.fb = ""; render(); } }
+
+function press(k){
+  if (g.done) return;
+  const total = letters(answerWords(P()).join("")).length;
+  if (k === "Enter") return submit();
+  if (k === "Backspace") { g.typed = g.typed.slice(0, -1); return render(); }
+  if (/^[a-zA-Z]$/.test(k) && g.typed.length < total) { g.typed += k.toUpperCase(); g.fb = ""; render(); }
+}
+document.addEventListener("keydown", e => { if (!e.metaKey && !e.ctrlKey && !e.altKey && g && !g.done) press(e.key); });
+
+function submit(){
+  const p = P(), want = letters(answerWords(p).join(""));
+  if (g.typed.length < want.length) { g.fb = "Fill in every letter."; g.fbCls = "info"; return render(); }
+  if (g.typed === want || (p.accept || []).includes(g.typed)) return finish("typed");
+  if (g.typed === letters(sillyWords(p).join(""))) { g.fb = "That's the silly side. Swap the sounds back."; g.fbCls = "info"; g.typed = ""; return render(); }
+  g.tries++; g.typed = "";
+  if (g.tries >= MAX_TRIES) { g.fb = ""; return finish("shown"); }
+  g.fb = "Not this one. Try again or take a hint."; g.fbCls = "";
+  render(true);
+}
+
+/* ---------- Reveal: the swapped sounds jump between the words ---------- */
+function finish(how){
+  const p = P();
+  g.done = true; g.how = how;
+  const stars = starsNow();
+  results[idx] = { stars, silly: phrase(p.silly) };
+  const sidePair = ws => ws.map((w, i) => typeof w === "string" ? w
+    : `${w.p}<span class="o">${w.o || "∅"}</span>·${w.r}`).join(" ");
+  const note = how === "shown" ? (g.tries >= MAX_TRIES ? "Five tries used, so here's the answer." : "Answer shown: no stars.")
+    : g.hints === 2 ? "Solved after seeing the swapped sounds." : g.hints === 1 ? "Solved with one silly word." : "Solved without hints.";
+  $("main").innerHTML = `
+    <section class="card">
+      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="stage"><div class="phrase" id="ph">${p.silly.map((w, i) => typeof w === "string" ? `<span>${w}</span>`
+        : `<span>${w.p}<span class="o" data-i="${i}">${w.o}</span>${w.r}</span>`).join(" ")}</div></div>
+      <div class="after" id="after">
+        <div class="pair"><span class="s">${sidePair(p.silly)}</span><span class="x">⇄</span><br>${sidePair(p.sensible)}</div>
+        <div class="meaning">${p.meaning}</div>
+        ${p.fact ? `<div class="fact">${p.fact}</div>` : ""}
+        <div class="earned">${starStr(stars)}</div><div class="earned-note">${note}</div>
+        <button class="btn" id="next">${idx + 1 < PUZZLES.length ? "Next puzzle" : "See results"}</button>
+      </div>
+    </section>`;
+  $("next").onclick = () => { idx++; idx < PUZZLES.length ? start() : renderResults(); window.scrollTo({ top: 0 }); };
+  setTimeout(() => jump(p), 450);
+}
+
+function jump(p){
+  const [a, b] = p.swap;
+  const ea = document.querySelector(`[data-i="${a}"]`), eb = document.querySelector(`[data-i="${b}"]`);
+  const ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
+  const flyers = [[p.silly[a].o, ra, rb], [p.silly[b].o, rb, ra]].filter(f => f[0]).map(([txt, from, to], n) => {
+    const el = document.createElement("span"); el.className = "fly"; el.textContent = txt;
+    el.style.left = from.left + "px"; el.style.top = from.top + "px"; document.body.appendChild(el);
+    const dx = to.left - from.left;
+    el.animate([{ transform: "translate(0,0)" }, { transform: `translate(${dx / 2}px,${n ? 34 : -34}px)` }, { transform: `translate(${dx}px,0)` }],
+      { duration: 750, easing: "ease-in-out", fill: "forwards" });
+    return el;
+  });
+  ea.style.visibility = "hidden"; eb.style.visibility = "hidden";
+  setTimeout(() => {
+    flyers.forEach(f => f.remove());
+    $("ph").innerHTML = p.sensible.map(w => typeof w === "string" ? `<span>${w}</span>`
+      : `<span>${w.p}<span class="o">${w.o}</span>${w.r}</span>`).join(" ");
+    $("after").classList.add("show");
+  }, 780);
+}
+
+/* ---------- Results ---------- */
+function shareText(){
+  const total = results.reduce((s, r) => s + r.stars, 0);
+  return `Tip of the Slung ${total}/${PUZZLES.length * 3}\n` + results.map(r => starStr(r.stars)).join(" ");
+}
+function renderResults(){
+  $("dots").innerHTML = PUZZLES.map(() => `<i class="done"></i>`).join("");
+  const total = results.reduce((s, r) => s + r.stars, 0);
+  $("main").innerHTML = `<section class="card">
+    <div class="total"><div class="label">Today's slips</div><div class="big">${total}<small> / ${PUZZLES.length * 3}</small></div></div>
+    <div style="margin-top:16px;border-top:1px solid var(--line)">${PUZZLES.map((p, i) => `<div class="rr"><span class="t"><i>${phrase(p.silly)}</i><br>${phrase(p.sensible)}</span><span class="s">${starStr(results[i].stars)}</span></div>`).join("")}</div>
+    <textarea class="share" id="share" rows="2" readonly>${shareText()}</textarea>
+    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
+  </section>`;
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
+    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
+  };
+  $("again").onclick = reset;
+}
+let tt;
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+reset();
+</script>
+<script src="../../shared/shell.js"></script>
+</body>
+</html>

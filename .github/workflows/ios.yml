@@ -1,0 +1,145 @@
+# Builds the iOS app on a GitHub Mac, so no MacBook or local Xcode is needed.
+#
+# Without Apple signing secrets: compiles the app for the iOS Simulator, as a check that the build works.
+# With the secrets below: builds a signed App Store build and uploads it to TestFlight, ready to install
+# on your iPhone from the TestFlight app (usually 5–15 minutes after this run finishes).
+#
+# Repo secrets (Settings → Secrets and variables → Actions), see README "iOS signing":
+#   IOS_TEAM_ID            10-character Apple team id
+#   IOS_DIST_CERT_P12_B64  Apple Distribution certificate + private key (.p12), base64
+#   IOS_DIST_CERT_PASSWORD password of that .p12
+#   IOS_PROFILE_B64        App Store provisioning profile for com.nagaselv.linguistica, base64
+#   ASC_KEY_ID             App Store Connect API key id
+#   ASC_ISSUER_ID          App Store Connect issuer id
+#   ASC_KEY_P8_B64         the API key file (AuthKey_XXXX.p8), base64
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["android/**", ".github/workflows/android.yml", "**.md"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      SIGNED: ${{ secrets.IOS_DIST_CERT_P12_B64 != '' && secrets.ASC_KEY_P8_B64 != '' && 'yes' || 'no' }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Install Capacitor
+        run: npm ci
+
+      - name: Stamp the build number on the Today screen
+        run: sed -i '' 's/const BUILD = "dev"/const BUILD = "${{ github.run_number }}"/' www/index.html
+
+      - name: Copy the games into the iOS project
+        run: npx cap sync ios
+
+      # ---------- No signing secrets yet: just prove it compiles ----------
+      - name: Compile for the Simulator (unsigned check)
+        if: env.SIGNED == 'no'
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          echo "::notice::iOS build compiles. Add the signing secrets (README) to get TestFlight builds."
+
+      # ---------- Signed build → TestFlight ----------
+      - name: Install the certificate and profile
+        if: env.SIGNED == 'yes'
+        env:
+          P12_B64: ${{ secrets.IOS_DIST_CERT_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_PROFILE_B64 }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"; KC_PASS="$(uuidgen)"
+          echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASS" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/dist.p12"
+
+          echo "$PROFILE_B64" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/profile.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$RUNNER_TEMP/profile.plist")
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$RUNNER_TEMP/app.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          echo "PROFILE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "Profile: $NAME ($UUID)"
+
+      - name: Set Release signing
+        if: env.SIGNED == 'yes'
+        run: python3 scripts/ios-release-signing.py "${{ secrets.IOS_TEAM_ID }}" "$PROFILE_NAME" "$BUILD_NUMBER"
+
+      - name: Archive
+        if: env.SIGNED == 'yes'
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            -derivedDataPath build/dd archive | tail -n 40
+          test -d build/App.xcarchive
+
+      - name: Export the .ipa
+        if: env.SIGNED == 'yes'
+        run: |
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>${{ secrets.IOS_TEAM_ID }}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>com.nagaselv.linguistica</key><string>${PROFILE_NAME}</string>
+            </dict>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/App.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export | tail -n 20
+          cp build/export/*.ipa linguistica.ipa
+
+      - name: Keep the .ipa with this build
+        if: env.SIGNED == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linguistica-ipa-${{ github.run_number }}
+          path: linguistica.ipa
+
+      - name: Upload to TestFlight
+        if: env.SIGNED == 'yes'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_KEY_P8_B64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          xcrun altool --upload-app -f linguistica.ipa -t ios \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo "::notice::Build $BUILD_NUMBER uploaded. It appears in TestFlight once Apple finishes processing."
+
+      - name: Clean up signing
+        if: always() && env.SIGNED == 'yes'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -rf ~/.appstoreconnect

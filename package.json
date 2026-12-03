@@ -1,0 +1,18 @@
+{
+  "name": "linguistica",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Linguistica: ten daily language puzzles, wrapped for iOS and Android with Capacitor",
+  "scripts": {
+    "serve": "npx --yes serve www -l 8080",
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

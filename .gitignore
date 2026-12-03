@@ -1,0 +1,22 @@
+node_modules/
+.DS_Store
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab
+
+# iOS
+ios/App/build/
+ios/DerivedData/
+*.ipa
+*.xcarchive
+
+# Signing material never goes in the repo (it lives in GitHub secrets)
+*.p8
+*.mobileprovision
+signing/
