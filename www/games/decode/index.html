@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Linguistica · Decode</title>
+<title>Allomorph · Decode</title>
 <link rel="stylesheet" href="../../shared/fonts.css">
 <style>
   :root{
@@ -393,7 +393,7 @@ function shareText(){
   const won = st.status === "won";
   const squares = st.guesses.map(() => "⬛").join("") + (won ? "🟩" : "");
   const score = won ? `${st.guesses.length + 1}/${MAX}` : `X/${MAX}`;
-  return `Linguistica · Decode #${cur.num}${cur.practice ? " (practice)" : ""}\n${p.enc}\n${squares} ${score}${st.hints ? "  " + "💡".repeat(st.hints) : ""}`;
+  return `Allomorph · Decode #${cur.num}${cur.practice ? " (practice)" : ""}\n${p.enc}\n${squares} ${score}${st.hints ? "  " + "💡".repeat(st.hints) : ""}`;
 }
 async function share(){
   const t = shareText();

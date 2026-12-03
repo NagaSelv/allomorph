@@ -8,7 +8,7 @@
 #   IOS_TEAM_ID            10-character Apple team id
 #   IOS_DIST_CERT_P12_B64  Apple Distribution certificate + private key (.p12), base64
 #   IOS_DIST_CERT_PASSWORD password of that .p12
-#   IOS_PROFILE_B64        App Store provisioning profile for com.nagaselv.linguistica, base64
+#   IOS_PROFILE_B64        App Store provisioning profile for com.nagaselv.allomorph, base64
 #   ASC_KEY_ID             App Store Connect API key id
 #   ASC_ISSUER_ID          App Store Connect issuer id
 #   ASC_KEY_P8_B64         the API key file (AuthKey_XXXX.p8), base64
@@ -109,21 +109,21 @@ jobs:
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
             <key>provisioningProfiles</key><dict>
-              <key>com.nagaselv.linguistica</key><string>${PROFILE_NAME}</string>
+              <key>com.nagaselv.allomorph</key><string>${PROFILE_NAME}</string>
             </dict>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath build/App.xcarchive \
             -exportOptionsPlist build/ExportOptions.plist -exportPath build/export | tail -n 20
-          cp build/export/*.ipa linguistica.ipa
+          cp build/export/*.ipa allomorph.ipa
 
       - name: Keep the .ipa with this build
         if: env.SIGNED == 'yes'
         uses: actions/upload-artifact@v4
         with:
-          name: linguistica-ipa-${{ github.run_number }}
-          path: linguistica.ipa
+          name: allomorph-ipa-${{ github.run_number }}
+          path: allomorph.ipa
 
       - name: Upload to TestFlight
         if: env.SIGNED == 'yes'
@@ -134,7 +134,7 @@ jobs:
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           echo "$ASC_KEY_P8_B64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
-          xcrun altool --upload-app -f linguistica.ipa -t ios \
+          xcrun altool --upload-app -f allomorph.ipa -t ios \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
           echo "::notice::Build $BUILD_NUMBER uploaded. It appears in TestFlight once Apple finishes processing."
 

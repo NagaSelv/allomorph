@@ -1,4 +1,4 @@
-# Linguistica: app
+# Allomorph: Daily Word Games
 
 Ten daily language puzzles in one app. The app is plain HTML in `www/`. [Capacitor](https://capacitorjs.com) wraps it for iOS and Android, and GitHub builds both versions, so you don't need a Mac or Xcode.
 
@@ -23,7 +23,7 @@ The Today screen learns that a game is finished from a small check per game in `
 ## Android
 
 Every push builds a test APK and publishes it as the newest release:
-`https://github.com/<owner>/<repo>/releases/latest/download/linguistica.apk`
+`https://github.com/<owner>/<repo>/releases/latest/download/allomorph.apk`
 
 The setup is the same as in 275: a fixed test key in `android/app/test-signing.p12` (password `android`), so each new APK installs over the last one. The Play bundle needs the `UPLOAD_KEYSTORE_B64` and `UPLOAD_KEYSTORE_PASSWORD` secrets, and builds on a manual run or on a commit with `[play]` in its message.
 
@@ -38,10 +38,10 @@ Every push runs `ios.yml` on a GitHub Mac (macos-26, Xcode 26).
 
 This needs the paid **Apple Developer Program** ($99/year). Without it, nothing can be installed on an iPhone from the cloud.
 
-1. **App ID:** developer.apple.com → Certificates, IDs & Profiles → Identifiers → + → App IDs → App. Bundle ID (explicit): `com.nagaselv.linguistica`.
+1. **App ID:** developer.apple.com → Certificates, IDs & Profiles → Identifiers → + → App IDs → App. Bundle ID (explicit): `com.nagaselv.allomorph`.
 2. **Distribution certificate:** run `scripts/ios-signing-setup.sh csr`, which makes `signing/dist.csr`. Then go to Certificates → + → *Apple Distribution*, upload the CSR and download `distribution.cer`. Run `scripts/ios-signing-setup.sh p12 distribution.cer`, which prints the password and writes `signing/dist.p12.b64`.
 3. **Provisioning profile:** Profiles → + → *App Store Connect* → choose the App ID and the certificate. Download it, then run `scripts/ios-signing-setup.sh b64 <file>.mobileprovision`.
-4. **App record:** appstoreconnect.apple.com → Apps → + → New App, with the same bundle ID. The name has to be unique on the store, and "Linguistica" is already taken.
+4. **App record:** appstoreconnect.apple.com → Apps → + → New App, with the same bundle ID and the name "Allomorph: Daily Word Games".
 5. **API key for uploads:** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → + (role *App Manager*). Note the Key ID and Issuer ID, download `AuthKey_XXXX.p8` (Apple lets you download it only once), then run `scripts/ios-signing-setup.sh b64 AuthKey_XXXX.p8`.
 6. **GitHub secrets** (repo → Settings → Secrets and variables → Actions):
 
@@ -61,7 +61,7 @@ This needs the paid **Apple Developer Program** ($99/year). Without it, nothing 
 
 ## Notes
 
-- App id `com.nagaselv.linguistica`. This becomes permanent once the app is uploaded, so change it in `capacitor.config.json`, `android/app/build.gradle` and the Xcode project before the first TestFlight upload if you want something else, such as a studio prefix.
+- Store name: **Allomorph: Daily Word Games** (set in App Store Connect / Play Console; the home-screen name is "Allomorph"). App id `com.nagaselv.allomorph`. This becomes permanent once the app is uploaded, so change it in `capacitor.config.json`, `android/app/build.gradle` and the Xcode project before the first TestFlight upload if you want something else, such as a studio prefix.
 - The app is portrait only and iPhone only for now (the iPad layout can come later).
 - Version numbers: GitHub's run number is the build number on both platforms. The marketing version is `0.1` (set in Xcode project / build.gradle).
 - Both workflows skip runs where only the other platform's files changed.

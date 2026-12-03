@@ -1,4 +1,4 @@
-/* Linguistica app shell, loaded at the end of every game page.
+/* Allomorph app shell, loaded at the end of every game page.
    - adds a back arrow to the game's header (returns to Today)
    - pads the page for the iPhone notch / home bar
    - watches the game and, when today's play is finished, records stars for the Today screen

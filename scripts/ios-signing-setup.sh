@@ -16,7 +16,7 @@ case "${1:-}" in
   csr)
     [ -f signing/dist.key ] && { echo "signing/dist.key already exists; not overwriting."; exit 1; }
     openssl genrsa -out signing/dist.key 2048
-    openssl req -new -key signing/dist.key -out signing/dist.csr -subj "/CN=Linguistica Distribution/C=SG"
+    openssl req -new -key signing/dist.key -out signing/dist.csr -subj "/CN=Allomorph Distribution/C=SG"
     echo "Upload signing/dist.csr at developer.apple.com (Certificates → + → Apple Distribution)."
     ;;
   p12)

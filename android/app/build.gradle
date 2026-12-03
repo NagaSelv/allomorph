@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.nagaselv.linguistica"
+    namespace = "com.nagaselv.allomorph"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.nagaselv.linguistica"
+        applicationId "com.nagaselv.allomorph"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Each GitHub build gets a higher version code, so a new APK installs over the old one and keeps your progress.

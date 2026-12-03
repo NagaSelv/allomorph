@@ -1,8 +1,8 @@
 {
-  "name": "linguistica",
+  "name": "allomorph",
   "version": "0.1.0",
   "private": true,
-  "description": "Linguistica: ten daily language puzzles, wrapped for iOS and Android with Capacitor",
+  "description": "Allomorph: ten daily language puzzles, wrapped for iOS and Android with Capacitor",
   "scripts": {
     "serve": "npx --yes serve www -l 8080",
     "sync": "cap sync"

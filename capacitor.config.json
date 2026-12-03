@@ -1,6 +1,6 @@
 {
-  "appId": "com.nagaselv.linguistica",
-  "appName": "Linguistica",
+  "appId": "com.nagaselv.allomorph",
+  "appName": "Allomorph",
   "webDir": "www",
   "backgroundColor": "#F4F0E6",
   "ios": {
