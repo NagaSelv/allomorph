@@ -95,26 +95,33 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="brand"><small>Allomorph</small>Word Domino<span>.</span></div>
+    <div class="brand">Word Domino<span>.</span></div>
     <div class="dots" id="dots"></div>
   </header>
   <div id="main"></div>
 </div>
-<div class="toast" id="toast"></div>
 <script src="engine.js"></script>
 <script>
 const { PUZZLES, build, nextStep, parRoute, stars, key } = Domino;
-const BUILT = PUZZLES.map(build);
+const TODAY = PUZZLES.indexOf(LX.pick(PUZZLES));
+const BUILT = PUZZLES.map((p, i) => i === TODAY ? build(p) : null);   // only today's puzzle is solved for par
 const $ = id => document.getElementById(id);
 const fmt = ws => { const s = ws.join(" "); return s.charAt(0).toUpperCase() + s.slice(1) + "."; };
 const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
 
 let idx, results, g;
-function reset(){ idx = 0; results = []; startPuzzle(); }
+function reset(){
+  idx = TODAY; results = [];
+  if (LX.result) return LX.doneView($("main"));
+  startPuzzle();
+}
+/* Stars: 3 at par · 2 one move over (or any hint) · 1 more than that · 0 gave up. Mistakes and undo each cost a move. */
+const starsFor = m => { const s = Math.max(1, stars(m, P().par)); return g.hinted ? Math.min(2, s) : s; };
 function startPuzzle(){
   const p = BUILT[idx];
   g = { hist: [p.startW], moves: 0, hinted: false, sel: null, chain: [{ cls: "", act: "Start", s: fmt(p.startW) }], fb: "", fbCls: "", changed: null, solved: false };
@@ -122,7 +129,7 @@ function startPuzzle(){
 }
 const P = () => BUILT[idx];
 const cur = () => g.hist[g.hist.length - 1];
-function bestNow(){ const d = P().dist.get(key(cur())); const s = stars(g.moves + (d ?? 99), P().par); return g.hinted ? Math.min(2, s) : s; }
+function bestNow(){ const d = P().dist.get(key(cur())); return d == null ? 1 : starsFor(g.moves + d); }
 
 /* ---------- Actions ---------- */
 function attempt(words, act){
@@ -135,7 +142,7 @@ function attempt(words, act){
     if (key(words) === key(P().targetW)) g.solved = true;
   } else {
     g.chain.push({ cls: "bad", act, s: fmt(words) });
-    g.fb = `‘${fmt(words)}’ isn't grammatical.`; g.fbCls = ""; g.changed = null;
+    g.fb = `‘${fmt(words)}’ isn't grammatical.`; g.fbCls = ""; g.changed = null; LX.buzz(30);
   }
   render();
 }
@@ -179,7 +186,6 @@ function select(type, i){
 /* ---------- Render ---------- */
 function render(){
   const p = P();
-  $("dots").innerHTML = BUILT.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
   const w = cur(), T = p.targetW;
   let tiles = "";
   if (g.solved) tiles = w.map(x => `<span class="w ok">${x}</span>`).join(" ").replace(/>(\w)/, (m, c) => ">" + c.toUpperCase()) + `<span class="stop">.</span>`;
@@ -211,27 +217,34 @@ function render(){
 
   let done = "";
   if (g.solved) {
-    const over = g.moves - p.par, s = g.hinted ? Math.min(2, stars(g.moves, p.par)) : stars(g.moves, p.par);
-    if (!results[idx]) results[idx] = { moves: g.moves, par: p.par, stars: s, target: fmt(T) };
+    const over = g.moves - p.par, s = starsFor(g.moves);
+    if (!results[idx]) {
+      results[idx] = { moves: g.moves, par: p.par, stars: s, target: fmt(T) };
+      LX.finish({
+        stars: s, answer: fmt(T),
+        note: `From <i>${fmt(p.startW)}</i> in ${g.moves} moves (par ${p.par})${g.hinted ? ", with a hint" : ""}.`,
+        titbit: `<b>The trap.</b> ${p.trap}`,
+        emoji: `${g.moves}/${p.par} ` + g.chain.slice(1).map(c => c.cls === "bad" ? "🟥" : c.cls === "meta" ? "↩️" : "🟩").join(""),
+        delay: 1400
+      });
+    }
     const route = parRoute(p);
     done = `
       <div class="sentence solved">${tiles}</div>
       <div class="verdict" style="margin-top:16px">
         <div class="label">Solved</div>
         <div class="v">${over <= 0 ? "Perfect domino: you matched par" : `Solved in ${g.moves} moves, ${over} over par`}</div>
-        <div class="stars">${starStr(s)}</div>
-        ${g.hinted && stars(g.moves, p.par) > 2 ? `<div class="note">A hint capped this puzzle at two stars.</div>` : g.hinted ? `<div class="note">You used a hint (max two stars).</div>` : ""}
       </div>
       <div class="trap"><b>The trap</b>${p.trap}</div>
       <details><summary>A par route (${p.par} moves)</summary><ol>
         ${route.map(n => `<li>${fmt(n.w)} <small>${n.kind === "swap" ? `${n.from} → ${n.to}` : n.kind === "add" ? `+ ${n.word}` : `− ${n.word}`}</small></li>`).join("")}
       </ol></details>
-      <div style="margin-top:18px"><button class="btn" id="next">${idx + 1 < BUILT.length ? "Next puzzle" : "See results"}</button></div>`;
+      <div style="margin-top:18px"><button class="btn" id="next">See results</button></div>`;
   }
 
   $("main").innerHTML = `
     <section class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${BUILT.length}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">${p.level}</span><span class="label">#${LX.num}</span></div>
       <div class="label" style="margin-top:14px">Target</div>
       <div class="target">${fmt(T)}</div>
       <div class="counters">
@@ -246,7 +259,7 @@ function render(){
       <ol class="chain">${g.chain.map((c, i) => `<li class="${c.cls}"><span class="n">${i}</span><span><span class="act">${c.act}</span><span class="s">${c.s}</span></span></li>`).join("")}</ol>
     </section>`;
 
-  if (g.solved) { $("next").onclick = () => { idx++; idx < BUILT.length ? startPuzzle() : renderResults(); }; return; }
+  if (g.solved) { $("next").onclick = LX.showResult; return; }
   document.querySelectorAll("[data-word]").forEach(b => b.onclick = () => select("word", +b.dataset.word));
   document.querySelectorAll("[data-gap]").forEach(b => b.onclick = () => select("gap", +b.dataset.gap));
   document.querySelectorAll("[data-bank]").forEach(b => b.onclick = () => pickBank(b.dataset.bank));
@@ -255,29 +268,26 @@ function render(){
   g.changed = null;
 }
 
-function shareText(){
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  return `Word Domino ${total}/${BUILT.length * 3}\n` + results.map(r => `${starStr(r.stars)}  ${r.moves}/${r.par}`).join("\n");
-}
-function renderResults(){
-  $("dots").innerHTML = BUILT.map(() => `<i class="done"></i>`).join("");
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  $("main").innerHTML = `<section class="card">
-    <div class="total"><div class="label">Today's dominoes</div><div class="big">${total}<small> / ${BUILT.length * 3}</small></div></div>
-    <div style="margin-top:16px;border-top:1px solid var(--line)">${results.map(r => `<div class="rr"><span class="t">${r.target}</span><span><span style="color:var(--muted);margin-right:10px">${r.moves}/${r.par}</span><span class="s">${starStr(r.stars)}</span></span></div>`).join("")}</div>
-    <textarea class="share" id="share" rows="${results.length + 1}" readonly>${shareText()}</textarea>
-    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
-  </section>`;
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
-    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
-  };
-  $("again").onclick = reset;
-}
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+LX.setup({
+  rules: {
+    goal: "Turn the start sentence into the target, one word at a time. Every step must be a grammatical sentence.",
+    bullets: [
+      "Each move swaps, adds or removes one word, using the word bank.",
+      "Ungrammatical tries and Undo each cost a move. Aim for par: the fewest moves possible.",
+      "Stuck? A hint shows a next step on a par route."
+    ],
+    example: "<i>She sings.</i> → <i>We sing.</i> Changing <i>She</i> to <i>We</i> first gives “We sings.”, which isn't grammatical. A par route: <i>She sang.</i> → <i>We sang.</i> → <i>We sing.</i>",
+    stars: ["solved at par", "one move over par, or with a hint", "solved in more moves"]
+  },
+  onGiveUp(){
+    if (!g || g.solved || LX.result) return;
+    const p = P();
+    LX.finish({ stars: 0, answer: fmt(p.targetW), note: `A par route (${p.par} moves): ` + parRoute(p).map(n => `<i>${fmt(n.w)}</i>`).join(" → "), titbit: `<b>The trap.</b> ${p.trap}`, delay: 0 });
+    LX.doneView($("main"));
+  },
+  reviewable: true
+});
 reset();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

@@ -109,16 +109,16 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="brand"><small>Allomorph</small>Tip of the Slung<span>.</span></div>
+    <div class="brand">Tip of the Slung<span>.</span></div>
     <div class="dots" id="dots"></div>
   </header>
   <div id="main"></div>
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
 /* ---------- Puzzles ----------
@@ -169,7 +169,11 @@ const lens = p => "(" + answerWords(p).map(w => w.split("-").map(x => x.length).
 const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
 
 let idx, results, g;
-function reset(){ idx = 0; results = []; start(); }
+function reset(){
+  idx = PUZZLES.indexOf(LX.pick(PUZZLES)); results = [];
+  if (LX.result) return LX.doneView($("main"));
+  start();
+}
 function start(){
   const p = P();
   g = { typed: "", hints: 0, tries: 0, fb: "", fbCls: "", done: false, how: null };
@@ -184,7 +188,6 @@ function starsNow(){
 function render(shake){
   const p = P(), words = answerWords(p);
   const total = letters(words.join("")).length;
-  $("dots").innerHTML = PUZZLES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
   let k = 0;
   const boxes = words.map(w => `<div class="aw">${[...w].map(ch => {
     if (ch === "-") return `<span class="hy">-</span>`;
@@ -193,7 +196,7 @@ function render(shake){
   const nextHint = g.hints === 0 ? "Hint: one silly word" : g.hints === 1 ? "Hint: the swapped sounds" : null;
   $("main").innerHTML = `
     <section class="card">
-      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="top"><span class="pill">${p.level}</span><span class="label">#${LX.num}</span></div>
       <div class="label" style="margin-top:16px">Two meanings · one phrase</div>
       <div class="clue">${p.sensibleClue},<br><span class="or">or</span> ${p.sillyClue}</div>
       <div class="lens">${lens(p)}</div>
@@ -204,7 +207,6 @@ function render(shake){
       <div class="attempts">${Array.from({length: MAX_TRIES}, (_, i) => `<i class="${i < g.tries ? "used" : ""}"></i>`).join("")}</div>
       <div class="actions">
         ${nextHint ? `<button class="ghostbtn" id="hint">💡 ${nextHint}</button>` : ""}
-        <button class="ghostbtn" id="show">Show answer</button>
       </div>
     </section>
     <div class="kb" id="kb"></div>`;
@@ -215,7 +217,6 @@ function render(shake){
     : `<button class="key" data-k="${ch}">${ch}</button>`).join("")}</div>`).join("");
   $("kb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); };
   if ($("hint")) $("hint").onclick = hint;
-  $("show").onclick = () => finish("shown");
 }
 
 // Hint 1: the silly phrase with one swapped word blanked out
@@ -244,7 +245,7 @@ function submit(){
   if (g.typed.length < want.length) { g.fb = "Fill in every letter."; g.fbCls = "info"; return render(); }
   if (g.typed === want || (p.accept || []).includes(g.typed)) return finish("typed");
   if (g.typed === letters(sillyWords(p).join(""))) { g.fb = "That's the silly side. Swap the sounds back."; g.fbCls = "info"; g.typed = ""; return render(); }
-  g.tries++; g.typed = "";
+  g.tries++; g.typed = ""; LX.buzz(30);
   if (g.tries >= MAX_TRIES) { g.fb = ""; return finish("shown"); }
   g.fb = "Not this one. Try again or take a hint."; g.fbCls = "";
   render(true);
@@ -255,25 +256,31 @@ function finish(how){
   const p = P();
   g.done = true; g.how = how;
   const stars = starsNow();
-  results[idx] = { stars, silly: phrase(p.silly) };
   const sidePair = ws => ws.map((w, i) => typeof w === "string" ? w
     : `${w.p}<span class="o">${w.o || "∅"}</span>·${w.r}`).join(" ");
-  const note = how === "shown" ? (g.tries >= MAX_TRIES ? "Five tries used, so here's the answer." : "Answer shown: no stars.")
+  const note = how === "shown" ? (g.tries >= MAX_TRIES ? "Five tries used, so here's the answer." : "You gave up.")
     : g.hints === 2 ? "Solved after seeing the swapped sounds." : g.hints === 1 ? "Solved with one silly word." : "Solved without hints.";
   $("main").innerHTML = `
     <section class="card">
-      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="top"><span class="pill">${p.level}</span><span class="label">#${LX.num}</span></div>
       <div class="stage"><div class="phrase" id="ph">${p.silly.map((w, i) => typeof w === "string" ? `<span>${w}</span>`
         : `<span>${w.p}<span class="o" data-i="${i}">${w.o}</span>${w.r}</span>`).join(" ")}</div></div>
       <div class="after" id="after">
         <div class="pair"><span class="s">${sidePair(p.silly)}</span><span class="x">⇄</span><br>${sidePair(p.sensible)}</div>
         <div class="meaning">${p.meaning}</div>
         ${p.fact ? `<div class="fact">${p.fact}</div>` : ""}
-        <div class="earned">${starStr(stars)}</div><div class="earned-note">${note}</div>
-        <button class="btn" id="next">${idx + 1 < PUZZLES.length ? "Next puzzle" : "See results"}</button>
+        <div class="earned-note">${note}</div>
+        <button class="btn" id="next">See results</button>
       </div>
     </section>`;
-  $("next").onclick = () => { idx++; idx < PUZZLES.length ? start() : renderResults(); window.scrollTo({ top: 0 }); };
+  $("next").onclick = LX.showResult;
+  LX.finish({
+    stars, answer: phrase(p.sensible).replace(/^./, ch => ch.toUpperCase()),
+    note: `<i>${phrase(p.silly)}</i> ⇄ ${phrase(p.sensible)}<br>${p.meaning}`,
+    titbit: p.fact || "",
+    emoji: "👅".repeat(g.tries) + (g.hints ? " " + "💡".repeat(g.hints) : ""),
+    delay: 2000
+  });
   setTimeout(() => jump(p), 450);
 }
 
@@ -298,30 +305,21 @@ function jump(p){
   }, 780);
 }
 
-/* ---------- Results ---------- */
-function shareText(){
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  return `Tip of the Slung ${total}/${PUZZLES.length * 3}\n` + results.map(r => starStr(r.stars)).join(" ");
-}
-function renderResults(){
-  $("dots").innerHTML = PUZZLES.map(() => `<i class="done"></i>`).join("");
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  $("main").innerHTML = `<section class="card">
-    <div class="total"><div class="label">Today's slips</div><div class="big">${total}<small> / ${PUZZLES.length * 3}</small></div></div>
-    <div style="margin-top:16px;border-top:1px solid var(--line)">${PUZZLES.map((p, i) => `<div class="rr"><span class="t"><i>${phrase(p.silly)}</i><br>${phrase(p.sensible)}</span><span class="s">${starStr(results[i].stars)}</span></div>`).join("")}</div>
-    <textarea class="share" id="share" rows="2" readonly>${shareText()}</textarea>
-    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
-  </section>`;
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
-    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
-  };
-  $("again").onclick = reset;
-}
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+LX.setup({
+  rules: {
+    goal: "One clue, two meanings. Find the sensible phrase whose spoonerism (first sounds swapped) fits the silly side.",
+    bullets: [
+      "The first half of the clue defines the sensible phrase; the part after “or” defines its silly twin.",
+      "Type the sensible phrase. Five tries.",
+      "Hints: one word of the silly side, then the swapped sounds."
+    ],
+    example: "<i>Wash under running water, or rattle a skyscraper</i> (4, 6) → <b>TAKE A SHOWER</b>, because swapping T and SH gives <i>shake a tower</i>.",
+    stars: ["solved without hints", "solved after one silly word", "solved after seeing the swapped sounds"]
+  },
+  onGiveUp(){ if (!g || g.done) return; finish("shown"); },
+  reviewable: true
+});
 reset();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

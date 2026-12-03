@@ -105,14 +105,14 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
 <div class="app">
-  <header><div class="brand">Mirror Words<span>.</span></div><div class="stars-top" id="topStars"></div></header>
-  <div class="meta"><div class="dots" id="dots"></div><span class="pill" id="level"></span></div>
+  <header><div class="brand">Mirror Words<span>.</span></div></header>
+  <div class="meta"><div id="mNum"></div><span class="pill" id="level"></span></div>
   <main id="main"></main>
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
 /* ---------- Puzzle data (format from the brief) ---------- */
@@ -151,7 +151,11 @@ const PUZZLES = [
 
 /* ---------- State ---------- */
 let idx, results, cur;
-function reset(){ idx = 0; results = []; startPuzzle(); }
+function reset(){
+  idx = PUZZLES.indexOf(LX.pick(PUZZLES)); results = [];
+  if (LX.result) { chrome(); return LX.doneView($("main")); }
+  startPuzzle();
+}
 function startPuzzle(){
   cur = { typed: "", hints: 0, shown: false, step: 1, s1: 0, s2: 0, order: shuffle([0, 1, 2]) };
   renderStep1();
@@ -162,10 +166,8 @@ const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 function chrome(){
-  $("dots").innerHTML = PUZZLES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
-  $("level").textContent = idx < PUZZLES.length ? `${P().level} · ${idx + 1} of ${PUZZLES.length}` : "Results";
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  $("topStars").textContent = `★ ${total}`;
+  $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
+  $("level").textContent = P().level;
 }
 
 /* ---------- Step 1: solve the clue ---------- */
@@ -238,7 +240,7 @@ function submit(){
   if (p.nearForms.includes(g)) { fb.textContent = "Right idea, wrong form."; return; }
   if (p.nearSynonyms.includes(g)) { fb.textContent = "Right meaning, different word."; return; }
   if (g === p.answer) { fb.textContent = "That's the mirror word. Type the clue's answer instead."; return; }
-  const row = $("rowA"); row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
+  LX.shake($("rowA"));
   fb.textContent = "Not this one. Try again or take a hint.";
   const at = idx; setTimeout(() => { if (idx === at && cur.step === 1) { cur.typed = ""; drawRows(); } }, 420);
 }
@@ -278,36 +280,26 @@ function choose(i){
     else if (j === i) b.classList.add("wrong");
   });
   const stars = cur.s1 + cur.s2;
-  results.push({ common: p.common, answer: p.answer, stars });
-  chrome();
+  finish(stars);
   $("rev").innerHTML = `<div class="reveal">
     <div class="pos">${p.answer.toLowerCase()}, ${p.pos}</div>
     <div class="def">${p.def}</div>
     <div class="fact">${p.fact}</div>
-    <div class="earned">${starStr(stars)}</div>
-    <button class="btn" id="next">${idx + 1 < PUZZLES.length ? "Next puzzle" : "See results"}</button></div>`;
-  $("next").onclick = () => { idx++; idx < PUZZLES.length ? startPuzzle() : renderResults(); };
+    <button class="btn" id="next">See results</button></div>`;
+  $("next").onclick = LX.showResult;
   $("next").scrollIntoView({ behavior: "smooth", block: "end" });
 }
 
-/* ---------- Results ---------- */
-function shareText(){
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  return `Mirror Words ${total}/${PUZZLES.length * 3}\n` + results.map(r => starStr(r.stars)).join("\n");
-}
-function renderResults(){
-  chrome();
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  $("main").innerHTML = `
-    <div class="total"><div class="label">Today's mirrors</div><div class="big">${total}<small> / ${PUZZLES.length * 3}</small></div></div>
-    <div class="res">${results.map(r => `<div class="rr"><span class="p">${r.common} ⇄ <span>${r.answer}</span></span><span class="s">${starStr(r.stars)}</span></div>`).join("")}</div>
-    <textarea class="share" id="share" rows="${results.length + 1}" readonly>${shareText()}</textarea>
-    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>`;
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
-    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
-  };
-  $("again").onclick = reset;
+/* ---------- Finish ----------
+   Stars: clue solved with no hints 2, with a hint 1, shown 0; plus 1 for the right meaning. 0 if you gave up. */
+function finish(stars){
+  const p = P();
+  LX.finish({
+    stars, answer: `${p.common} ⇄ ${p.answer}`,
+    note: `<b>${p.answer.toLowerCase()}</b>, ${p.pos}: ${p.def}`,
+    titbit: p.fact,
+    delay: 2200
+  });
 }
 
 /* ---------- Keyboard ---------- */
@@ -324,13 +316,28 @@ function press(k){
   else if (k === "Backspace") back();
   else if (/^[a-zA-Z]$/.test(k)) type(k.toUpperCase());
 }
-document.addEventListener("keydown", e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) press(e.key); });
+document.addEventListener("keydown", e => { if (!LX.result && !e.metaKey && !e.ctrlKey && !e.altKey) press(e.key); });
 
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
 
+LX.setup({
+  rules: {
+    goal: "Solve the clue, then read your answer backwards: it's another real word. What does that one mean?",
+    bullets: [
+      "Type the clue's answer. The mirror row fills in backwards as you go.",
+      "Then pick the meaning of the mirror word from three options.",
+      "Hints: the word in a sentence, its letters, its first letter."
+    ],
+    example: 'Clue: <i>Be certain of</i> (4) → <b>KNOW</b>. In the mirror: <b>WONK</b>, a person obsessed with the details of a subject.',
+    stars: ["no hints and the right meaning", "one slip: a hint or two, or the wrong meaning", "two slips: the first-letter hint, or a hint and the wrong meaning"]
+  },
+  onGiveUp(){
+    if (LX.result) return;
+    cur.step = 3; finish(0);
+    LX.doneView($("main"));
+  },
+  reviewable: true
+});
 reset();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

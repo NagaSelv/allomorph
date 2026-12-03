@@ -85,6 +85,8 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
+<style>.see{display:block;margin:16px auto 0;border:1.5px solid var(--line);background:none;border-radius:99px;padding:10px 20px;font:600 14px var(--sans);color:var(--ink);cursor:pointer}</style>
 </head>
 <body>
 <div class="app">
@@ -92,75 +94,54 @@
   <div class="meta"><div id="mNum"></div><span class="pill" id="mPill"></span></div>
   <main id="main"><div class="center" style="padding:60px 0;color:var(--muted)">Setting the table…</div></main>
 </div>
-<div class="toast" id="toast"></div>
 
 <script src="words.js"></script>
 <script src="rules.js"></script>
 <script src="daily.js"></script>
 <script>
+/* Lexivorous, daily version: one word, one opponent, one meal.
+   (The six-fight run against an AI is kept for the planned full multiplayer game.) */
 const R = LexRules, D = LexDaily;
-const FIGHT_SECS = 60;
 const $ = id => document.getElementById(id);
 const U = s => s.toUpperCase();
+const MIN = 5;                       // a meal must make you longer than your 4-letter word
 
-/* ---------- Daily puzzle (local date) ---------- */
-const today = new Date(); today.setHours(0, 0, 0, 0);
-const dayNum = Math.round((today - new Date(2026, 10, 1)) / 86400000);
-const SEED = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
-const KEY = `lx-lexivorous-${SEED}`;
-let lex, daily, st;
+let lex, P, st;
 
-function newState(){
-  return { word: daily.start, path: [daily.start], fight: 0, results: [], live: null, done: false };
+/* Today's pair: a 4-letter you and a 5-letter opponent whose longest common combined word is 6–7 letters. */
+function makeDay(num){
+  const split = x => x.split ? x.split(" ") : x;
+  const fours = split(LEX_OPP[4]), fives = split(LEX_OPP[5]);
+  const rand = D.rng(num * 7919 + 17);
+  for (let t = 0; t < 400; t++) {
+    const you = fours[Math.floor(rand() * fours.length)], them = fives[Math.floor(rand() * fives.length)];
+    const legal = R.legalWords(you, them, lex.words, lex.dict).filter(w => lex.common.has(w));
+    if (!legal.length) continue;
+    const par = Math.max(...legal.map(w => w.length));
+    if (par < 6 || par > 7) continue;
+    return { you, them, par, best: legal.filter(w => w.length === par) };
+  }
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} }
 
-/* ---------- Screens ---------- */
+/* Stars: 3 a word as long as the target (or longer) · 2 one letter short · 1 any other legal meal · 0 gave up */
+const starsFor = w => !w ? 0 : w.length >= P.par ? 3 : w.length === P.par - 1 ? 2 : 1;
+
 function meta(){
-  $("mNum").textContent = `#${dayNum + 1} · ${today.toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
-  $("mPill").textContent = st.done ? "Run over" : st.live ? `Fight ${st.fight + 1} of 6` : `${st.word.length} letters`;
+  $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
+  $("mPill").textContent = st.word ? `${st.word.length} letters` : st.gaveUp ? "Gave up" : `Target ${P.par} letters`;
 }
 
-function ladder(){
+let picked = [], tiles = [];
+function play(){
   meta();
-  const rows = daily.fights.map((f, i) => {
-    const r = st.results[i];
-    const name = r ? `<span class="w">${U(f.opponent)}</span>` : `<span class="w hidden">a ${f.opponent.length}-letter word</span>`;
-    const res = r ? `<span class="r ${r.result}">${r.result === "win" ? "Eaten" : "Lost"}</span>` : i === st.fight ? `<span class="r">Next</span>` : "";
-    return `<div class="rung ${i === st.fight && !st.done ? "next" : ""}"><span class="n">${i + 1}</span>${name}${res}</div>`;
-  }).join("");
-  $("main").innerHTML = `
-    <section class="hero center">
-      <div class="label">${st.fight === 0 ? "You start as" : "You are"}</div>
-      <div class="big you" style="font-size:${fit(st.word)}px">${U(st.word)}</div>
-    </section>
-    <div class="ladder">${rows}</div>
-    <button class="btn" id="go">Start fight ${st.fight + 1}</button>
-    <div class="next">You'll have ${FIGHT_SECS} seconds to make one word from both sets of letters.</div>`;
-  $("go").onclick = startFight;
-}
-
-function startFight(){
-  const f = daily.fights[st.fight];
-  const ai = D.aiPlay(st.word, f, lex, SEED * 31 + st.fight);
-  st.live = { start: Date.now(), ai };
-  save();
-  fight();
-}
-
-let picked = [], timerId = null, tiles = [];
-function fight(){
-  meta();
-  const f = daily.fights[st.fight];
-  tiles = [...st.word].map(c => ({ c, side: "you" })).concat([...f.opponent].map(c => ({ c, side: "them" })));
+  tiles = [...P.you].map(c => ({ c, side: "you" })).concat([...P.them].map(c => ({ c, side: "them" })));
   picked = [];
   $("main").innerHTML = `
     <div class="versus">
-      <div class="side"><div class="label">You</div><div class="w you">${U(st.word)}</div></div>
+      <div class="side"><div class="label">You</div><div class="w you">${U(P.you)}</div></div>
       <div class="vs">eats</div>
-      <div class="side" style="text-align:right"><div class="label">Opponent ${st.fight + 1}</div><div class="w them">${U(f.opponent)}</div></div>
+      <div class="side" style="text-align:right"><div class="label">Today's opponent</div><div class="w them">${U(P.them)}</div></div>
     </div>
-    <div class="timer"><div class="track"><div class="fill" id="fill"></div></div><span class="secs" id="secs"></span></div>
     <div class="built" id="built"></div>
     <div class="feedback" id="fb"></div>
     <div class="pool" id="pool"></div>
@@ -169,13 +150,12 @@ function fight(){
       <button class="btn alt" id="del" aria-label="Delete">⌫</button>
       <button class="btn alt" id="clr">Clear</button>
       <button class="btn" id="eat">Eat</button>
-    </div>`;
+    </div>
+    <div class="next">Longest common word today: ${P.par} letters. Your first legal word is final.</div>`;
   $("del").onclick = () => { picked.pop(); drawBuilt(); };
   $("clr").onclick = () => { picked = []; drawBuilt(); };
   $("eat").onclick = submit;
   drawBuilt();
-  clearInterval(timerId);
-  timerId = setInterval(tick, 100); tick();
 }
 
 function drawBuilt(){
@@ -184,96 +164,47 @@ function drawBuilt(){
   $("pool").querySelectorAll(".tile").forEach(b => b.onclick = () => pick(+b.dataset.i));
   $("built").innerHTML = picked.length
     ? picked.map(i => `<div class="bc ${tiles[i].side}">${U(tiles[i].c)}</div>`).join("")
-    : `<div class="bc empty"></div><div class="bc empty"></div><div class="bc empty"></div>`;
-  $("eat").disabled = picked.length < 3;
+    : Array.from({ length: MIN }, () => `<div class="bc empty"></div>`).join("");
+  $("eat").disabled = picked.length < MIN;
 }
 function pick(i){ if (!picked.includes(i)) { picked.push(i); $("fb").textContent = ""; drawBuilt(); } }
 
-function elapsed(){ return (Date.now() - st.live.start) / 1000; }
-function tick(){
-  const left = Math.max(0, FIGHT_SECS - elapsed());
-  if ($("fill")) { $("fill").style.width = (100 * left / FIGHT_SECS) + "%"; $("fill").classList.toggle("low", left < 10); }
-  if ($("secs")) $("secs").textContent = Math.ceil(left) + "s";
-  if (left <= 0) finish(null, FIGHT_SECS);
-}
-
 function submit(){
   const word = picked.map(i => tiles[i].c).join("");
-  const f = daily.fights[st.fight];
-  const check = R.checkWord(word, st.word, f.opponent, lex.dict);
-  if (!check.ok) { $("fb").textContent = check.reasons[0].msg; return; }
-  finish(word, Math.round(elapsed() * 10) / 10);
+  if (word.length < MIN) { $("fb").textContent = `At least ${MIN} letters: you have to grow`; LX.shake($("built")); return; }
+  const check = R.checkWord(word, P.you, P.them, lex.dict);
+  if (!check.ok) { $("fb").textContent = check.reasons[0].msg; LX.shake($("built")); return; }
+  st.word = word; LX.state.set(st);
+  done(); finish();
 }
 
-function finish(word, time){
-  clearInterval(timerId);
-  const f = daily.fights[st.fight];
-  const ai = st.live.ai;
-  const result = ai ? R.fightResult(word, time, ai, f.aiTime) : (word ? "win" : "loss");
-  st.results.push({ opponent: f.opponent, word, time, ai, aiTime: f.aiTime, result });
-  st.live = null;
-  if (result === "win") { st.word = word; st.path.push(word); st.fight++; }
-  if (result === "loss" || st.fight >= daily.fights.length) st.done = true;
-  save();
-  outcome();
+function finish(){
+  const best = P.best.map(U);
+  const mine = st.word && P.best.includes(st.word);
+  LX.finish({
+    stars: starsFor(st.word),
+    answerLabel: st.word ? "You became" : "You could have become",
+    answer: st.word ? U(st.word) : best[0],
+    note: `${U(P.you)} + ${U(P.them)}. Longest common ${best.length > 1 ? "words" : "word"}: ${mine && best.length === 1 ? "yours!" : best.slice(0, 4).join(", ")} (${P.par} letters)`,
+    emoji: st.word ? "🟦".repeat(st.word.length) + "⬜".repeat(Math.max(0, P.par - st.word.length)) : "⬜".repeat(P.par)
+  });
 }
 
-function outcome(){
+function done(){
   meta();
-  const r = st.results[st.results.length - 1];
-  const why = !r.word ? "Time ran out before you made a word."
-    : r.result === "win" ? (r.ai && r.word.length === r.ai.length ? "Same length, but you were faster." : "Longer word wins.")
-    : (r.word.length === (r.ai || "").length ? "Same length, but the AI was faster." : "The AI's word was longer.");
   $("main").innerHTML = `
     <section class="hero center">
-      <div class="label">Fight ${st.results.length} · ${U(r.opponent)}</div>
-      <div class="big ${r.result === "win" ? "you" : "them"}" style="font-size:40px">${r.result === "win" ? "Eaten" : "Eaten by it"}</div>
-      <div class="next" style="margin-top:6px">${why}</div>
-    </section>
-    <div class="cards">
-      <div class="card ${r.result === "win" ? "won" : ""}"><div class="label">You</div><div class="w you">${r.word ? U(r.word) : "—"}</div>
-        <div class="s">${r.word ? `${r.word.length} letters · ${r.time}s` : "no word"}</div></div>
-      <div class="card ${r.result === "loss" ? "won" : ""}"><div class="label">AI</div><div class="w them">${r.ai ? U(r.ai) : "—"}</div>
-        <div class="s">${r.ai ? `${r.ai.length} letters · ${r.aiTime}s` : "no word"}</div></div>
-    </div>
-    <div style="margin-top:22px"><button class="btn" id="go">${st.done ? "See your run" : `You are now ${U(st.word)} · Next fight`}</button></div>`;
-  $("go").onclick = () => st.done ? end() : ladder();
-}
-
-function shareLine(){
-  const sq = daily.fights.map((_, i) => st.results[i] ? (st.results[i].result === "win" ? "🟩" : "🟥") : "⬜").join("");
-  return `Lexivorous #${dayNum + 1} ${sq} — grew to ${st.word.length} letters`;
-}
-function end(){
-  meta();
-  const beaten = st.results.filter(r => r.result === "win").length;
-  $("main").innerHTML = `
-    <section class="hero center">
-      <div class="label">${beaten === 6 ? "You ate all six" : `Beaten by opponent ${st.results.length}`}</div>
-      <div class="big you" style="font-size:${fit(st.word)}px">${U(st.word)}</div>
-    </section>
-    <div class="path">${st.path.map((w, i) => `<span>${i ? '<span class="arr">→</span>' : ""}${U(w)}</span>`).join("")}</div>
-    <div class="score">
-      <div><b>${st.word.length}</b><span>Letters</span></div>
-      <div><b>${beaten}</b><span>Opponents</span></div>
-      <div><b>${st.word.length + beaten}</b><span>Score</span></div>
-    </div>
-    <textarea class="share" id="share" rows="2" readonly>${shareLine()}</textarea>
-    <div style="margin-top:10px"><button class="btn" id="copy">Copy result</button></div>
-    <div class="next">One run a day. A new word to grow tomorrow.</div>`;
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareLine()); toast("Copied"); }
-    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
-  };
+      <div class="label">${st.word ? `${U(P.you)} ate ${U(P.them)} and became` : "You gave up"}</div>
+      <div class="big you" style="font-size:${fit(st.word || P.best[0])}px">${U(st.word || P.best[0])}</div>
+      <button class="see" onclick="LX.showResult()">See results</button>
+    </section>`;
 }
 
 function fit(w){ return Math.min(52, Math.floor((Math.min(window.innerWidth, 460) - 40) / (w.length * 0.78))); }
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
 
-// Physical keyboard during a fight: a letter takes the first free tile with that letter
+// Physical keyboard: a letter takes the first free tile with that letter
 document.addEventListener("keydown", e => {
-  if (!st || !st.live || e.metaKey || e.ctrlKey) return;
+  if (!st || st.word || st.gaveUp || e.metaKey || e.ctrlKey) return;
   if (e.key === "Backspace") { picked.pop(); drawBuilt(); }
   else if (e.key === "Enter") submit();
   else if (/^[a-zA-Z]$/.test(e.key)) {
@@ -283,17 +214,30 @@ document.addEventListener("keydown", e => {
   }
 });
 
+LX.setup({
+  rules: {
+    goal: "You are a word. Eat today's opponent by making one longer word from both sets of letters.",
+    bullets: [
+      "Use at least one of your letters and at least one of theirs. Each tile once.",
+      "No sneaking: your word can't just contain either word whole (PLANET + S → PLANETS doesn't count).",
+      "You get one meal. Your first legal word is final."
+    ],
+    example: '<b style="color:var(--you)">COPY</b> eats <b style="color:var(--them)">AWARD</b> → <b>PARODY</b>: P, O and Y are yours, A, R and D are theirs. Six letters, the longest common word that day.',
+    stars: ["as long as the day's longest common word", "one letter short of it", "any other legal word"]
+  },
+  onGiveUp(){ if (st.word || st.gaveUp) return; st.gaveUp = true; LX.state.set(st); done(); finish(); },
+  reviewable: true
+});
+
 /* ---------- Boot ---------- */
 setTimeout(() => {
-  lex = { words: LEX_WORDS, dict: new Set(LEX_WORDS), common: LEX_COMMON, starters: LEX_STARTERS, opponents: LEX_OPP };
-  daily = D.makeDaily(SEED, lex);
-  try { st = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
-  if (!st) st = newState();
-  if (st.done) end();
-  else if (st.live) { if ((Date.now() - st.live.start) / 1000 >= FIGHT_SECS) finish(null, FIGHT_SECS); else fight(); }
-  else ladder();
+  const split = x => x.split ? x.split(" ") : x;
+  const words = split(LEX_WORDS);
+  lex = { words, dict: new Set(words), common: LEX_COMMON };
+  P = makeDay(LX.num);
+  st = LX.state.get({ word: null, gaveUp: false });
+  if (st.word || st.gaveUp) done(); else play();
 }, 20);
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

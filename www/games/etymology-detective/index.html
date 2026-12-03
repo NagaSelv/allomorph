@@ -109,16 +109,16 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="brand"><small>Allomorph</small>Etymology Detective<span>.</span></div>
+    <div class="brand">Etymology Detective<span>.</span></div>
     <div class="dots" id="dots"></div>
   </header>
   <div id="main"></div>
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
 /* ---------- Cases (format from the brief). Checked against the sources listed per case. ---------- */
@@ -185,7 +185,11 @@ const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const clueStars = n => n <= 2 ? 3 : n === 3 ? 2 : 1;   // clue 1–2: 3 stars, clue 3: 2, clue 4: 1; closing the case: 0
 
-function reset(){ idx = 0; results = []; start(); }
+function reset(){
+  idx = CASES.indexOf(LX.pick(CASES)); results = [];
+  if (LX.result) return LX.doneView($("main"));
+  start();
+}
 function start(){
   const k = C();
   c = { shown: 1, typed: "", fb: "", fbCls: "", status: "open" };
@@ -196,7 +200,6 @@ function start(){
 function clueText(k, n){ return [`${k.era}<br><span style="color:var(--muted);font-size:15px">${k.route}</span>`, k.originalSense, k.roots, k.meaning][n]; }
 function renderCase(shake){
   const k = C(), n = k.word.length;
-  $("dots").innerHTML = CASES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
   const clues = CLUE_NAMES.map((name, i) => i < c.shown
     ? `<div class="clue ${i === c.shown - 1 && c.animClue !== c.shown ? "new" : ""}"><div class="k">Clue ${i + 1} · ${name}</div><div class="v">${clueText(k, i)}</div></div>`
     : `<div class="clue locked">Clue ${i + 1} · ${name}</div>`).join("");
@@ -204,13 +207,13 @@ function renderCase(shake){
   const word = c.typed;
   $("main").innerHTML = `
     <section class="card">
-      <div class="top"><span class="pill">${k.level}</span><span class="label">Case ${idx + 1} of ${CASES.length}</span></div>
+      <div class="top"><span class="pill">${k.level}</span><span class="label">Case #${LX.num}</span></div>
       <div class="casehead">The case of the hidden word<small>${n} letters · ${k.pos}</small></div>
       <div class="clues">${clues}</div>
       <div class="meter"><span>Solve now for</span><span class="st">${starStr(clueStars(c.shown))}</span></div>
       <div class="boxes ${shake ? "shake" : ""}" id="boxes">${Array.from({length: n}, (_, i) => `<div class="bx ${word[i] ? "f" : ""}">${word[i] || ""}</div>`).join("")}</div>
       <div class="feedback ${c.fbCls}">${c.fb}</div>
-      <div class="actions">${c.shown >= LAST ? `<button class="ghostbtn" id="close">Close the case</button>` : `<button class="ghostbtn" id="nextClue">Next clue →</button>`}</div>
+      <div class="actions">${c.shown >= LAST ? `<span style="font-size:13px;color:var(--muted)">All clues are out. Keep guessing, or give up.</span>` : `<button class="ghostbtn" id="nextClue">Next clue →</button>`}</div>
     </section>
     <div class="kb" id="kb"></div>`;
   {
@@ -220,8 +223,7 @@ function renderCase(shake){
       : ch === "-" ? `<button class="key wide" data-k="Backspace" aria-label="Delete">⌫</button>`
       : `<button class="key" data-k="${ch}">${ch}</button>`).join("")}</div>`).join("");
     $("kb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); };
-    if (c.shown >= LAST) $("close").onclick = closeCase;
-    else $("nextClue").onclick = () => { c.shown++; c.fb = ""; renderCase(); };
+    if (c.shown < LAST) $("nextClue").onclick = () => { c.shown++; c.fb = ""; renderCase(); };
   }
 }
 
@@ -256,7 +258,7 @@ function caseFile(){
   const base = c.status === "solved" ? clueStars(c.solvedOn) : 0;
   $("main").innerHTML = `
     <section class="card file">
-      <div class="top"><span class="pill">${c.status === "solved" ? `Solved on clue ${c.solvedOn}` : "Case closed"}</span><span class="label">Case file ${idx + 1}</span></div>
+      <div class="top"><span class="pill">${c.status === "solved" ? `Solved on clue ${c.solvedOn}` : "Case closed"}</span><span class="label">Case file #${LX.num}</span></div>
       <div class="boxes ${c.status === "solved" ? "solved" : "closed"}" style="margin-top:16px">${[...k.word].map(ch => `<div class="bx">${ch}</div>`).join("")}</div>
       <div class="fpos">${k.pos}</div>
       <div class="fmean">${k.meaning}</div>
@@ -271,39 +273,34 @@ function caseFile(){
       </div>
       <div id="after"></div>
     </section>`;
-  results[idx] = { word: k.word, clue: c.solvedOn, stars: base };
-  const note = c.status === "closed" ? "Case closed: no stars." : `Solved on clue ${c.solvedOn}.`;
-  $("after").innerHTML = `<div class="earned">${starStr(base)}</div><div class="earned-note">${note}</div>
-    <button class="btn" id="next">${idx + 1 < CASES.length ? "Next case" : "See results"}</button>`;
-  $("next").onclick = () => { idx++; idx < CASES.length ? start() : renderResults(); window.scrollTo({ top: 0 }); };
+  $("after").innerHTML = `<button class="btn" id="next">See results</button>`;
+  $("next").onclick = LX.showResult;
+  LX.finish({
+    stars: base,
+    answer: k.word,
+    note: `${k.pos}: ${k.meaning}<br>${k.journey.map(([w]) => w).join(" → ")}`,
+    titbit: `<i>${k.myth.statement}</i> <b>${k.myth.answer === "myth" ? "Myth." : "Fact."}</b> ${k.myth.explanation}`,
+    emoji: c.status === "solved" ? "🔍".repeat(c.solvedOn) + "✅" : "🔍🔍🔍🔍❌",
+    delay: 1800
+  });
   window.scrollTo({ top: 0 });
 }
 
-/* ---------- Results ---------- */
-const clueLabel = r => r.clue ? `clue ${r.clue}` : "closed";
-function shareText(){
-  const total = results.reduce((a, r) => a + r.stars, 0);
-  return `Etymology Detective ${total}/${CASES.length * 3}\n` + results.map(r => `${starStr(r.stars)}  ${clueLabel(r)}`).join("\n");
-}
-function renderResults(){
-  $("dots").innerHTML = CASES.map(() => `<i class="done"></i>`).join("");
-  const total = results.reduce((a, r) => a + r.stars, 0);
-  $("main").innerHTML = `<section class="card">
-    <div class="total"><div class="label">Cases closed today</div><div class="big">${total}<small> / ${CASES.length * 3}</small></div></div>
-    <div style="margin-top:16px;border-top:1px solid var(--line)">${results.map(r => `<div class="rr"><span class="t">${r.word}</span><span><span class="c">${clueLabel(r)}</span><span class="s">${starStr(r.stars)}</span></span></div>`).join("")}</div>
-    <textarea class="share" id="share" rows="${results.length + 1}" readonly>${shareText()}</textarea>
-    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
-  </section>`;
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
-    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
-  };
-  $("again").onclick = reset;
-}
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+LX.setup({
+  rules: {
+    goal: "Name the hidden word from its history. Clues arrive one at a time, from where it came from to what it means today.",
+    bullets: [
+      "Clues: era and route into English, original sense, roots, current meaning.",
+      "Type a guess any time. A wrong guess opens the next clue.",
+      "The fewer clues you need, the more stars you earn."
+    ],
+    example: "Entered English in the 1590s, Latin → Italian → French → English… Roots: <i>dis-</i> (“bad”) + <i>astro</i> (“star”). The word: <b>DISASTER</b>.",
+    stars: ["solved on clue 1 or 2", "solved on clue 3", "solved on clue 4"]
+  },
+  onGiveUp(){ if (!c || c.status !== "open") return; closeCase(); },
+  reviewable: true
+});
 reset();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

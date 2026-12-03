@@ -89,16 +89,16 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="brand"><small>Allomorph</small>Literal Lens<span>.</span></div>
+    <div class="brand">Literal Lens<span>.</span></div>
     <div class="dots" id="dots"></div>
   </header>
   <div id="main"></div>
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
 /* ---------- Puzzle data (format from the brief, plus reach tags) ---------- */
@@ -154,15 +154,21 @@ const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function reset(){ idx = 0; results = []; start(); }
+function reset(){
+  idx = PUZZLES.indexOf(LX.pick(PUZZLES)); results = [];
+  if (LX.result) return LX.doneView($("main"));
+  start();
+}
 function start(){
   const p = P();
   const cards = shuffle([...p.idioms.map((d, i) => ({ text: d.text, correct: i })), ...p.decoys.map(text => ({ text, correct: -1 }))]);
   g = { cards, found: new Set(), wrong: new Set(), gone: new Set(), mistakes: 0, hints: 0, hintSpan: null, fb: "", fbCls: "", done: false };
   render();
 }
+/* Stars: 3 no mistakes and no hints · 2 one mistake or one hint · 1 more (a finished puzzle never scores 0) · 0 gave up */
 function score(){
-  const m = Math.max(0, 3 - g.mistakes);
+  if (g.gaveUp) return 0;
+  const m = Math.max(1, 3 - g.mistakes);
   const h = g.hints === 0 ? 3 : g.hints === 1 ? 2 : 1;
   return Math.min(m, h);
 }
@@ -184,11 +190,10 @@ function clueHtml(){
 /* ---------- Render ---------- */
 function render(shakeIdx){
   const p = P(), n = p.idioms.length;
-  $("dots").innerHTML = PUZZLES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "on" : ""}"></i>`).join("");
   const hintLabels = ["Hint: highlight one idiom's words", "Hint: remove two decoys", "Hint: reveal one idiom", "No more hints"];
   $("main").innerHTML = `
     <section class="card">
-      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="top"><span class="pill">${p.level}</span><span class="label">#${LX.num}</span></div>
       <div class="label" style="margin-top:16px">Read it literally · ${n} idioms</div>
       <div class="clue" id="clue">${clueHtml()}</div>
       <div class="count"><span>Found <b>${g.found.size}</b> of ${n} · Mistakes <b>${g.mistakes}</b></span><span class="stars-now">${starStr(score())}</span></div>
@@ -212,7 +217,7 @@ function pick(k){
     render();
     if (g.found.size === P().idioms.length) finish();
   } else {
-    g.wrong.add(k); g.mistakes++; g.fb = "Not in this one."; g.fbCls = "";
+    g.wrong.add(k); g.mistakes++; g.fb = "Not in this one."; g.fbCls = ""; LX.buzz(30);
     render(k);
   }
 }
@@ -242,7 +247,13 @@ function hint(){
 function finish(){
   g.done = true;
   const p = P(), s = score();
-  results[idx] = { mixed: p.mixed, stars: s };
+  LX.finish({
+    stars: s, answer: p.mixed,
+    note: p.idioms.map(d => `<b>${cap(d.text)}</b>: ${d.meaning}`).join("<br>"),
+    titbit: p.fact || "",
+    emoji: ("✖️".repeat(g.mistakes) + " " + "💡".repeat(g.hints)).trim(),
+    delay: 1000 + 300 + 230 * p.mixed.split(" ").length + 900 + 1200   // after the sentence has morphed
+  });
   document.querySelectorAll(".idiom").forEach(b => b.disabled = true);
   $("hint").disabled = true;
   setTimeout(() => morph(p, s), 700);
@@ -252,7 +263,7 @@ function morph(p, s){
   const from = p.literal.split(" "), to = p.mixed.split(" ");
   $("main").innerHTML = `
     <section class="card">
-      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="top"><span class="pill">${p.level}</span><span class="label">#${LX.num}</span></div>
       <div class="label" style="margin-top:16px" id="mlabel">Read it literally</div>
       <div class="morph" id="morph">${from.map(w => `<span class="mw">${w}</span>`).join(" ")}</div>
       <div id="after"></div>
@@ -299,41 +310,33 @@ function morph(p, s){
 function reveal(p, s){
   $("morph").classList.add("big");
   $("mlabel").textContent = "The mixed metaphor";
-  const capNote = g.hints && s < Math.max(0, 3 - g.mistakes) ? `<div class="earned-note">${g.hints === 1 ? "A hint" : "Hints"} capped this puzzle at ${g.hints === 1 ? "two stars" : "one star"}.</div>` : "";
   $("after").innerHTML = `<div class="reveal">
     <div class="was">${p.literal}</div>
-    <div class="earned">${starStr(s)}</div>${capNote}
     <div class="ilist">${p.idioms.map(d => `<div class="irow"><b>${cap(d.text)}</b>${d.reach !== "worldwide" ? `<span class="tag">${d.reach}</span>` : ""}<span class="m">${cap(d.meaning)}.</span></div>`).join("")}</div>
     ${p.fact ? `<div class="fact">${p.fact}</div>` : ""}
-    <div style="margin-top:18px"><button class="btn" id="next">${idx + 1 < PUZZLES.length ? "Next puzzle" : "See results"}</button></div>
+    <div style="margin-top:18px"><button class="btn" id="next">See results</button></div>
   </div>`;
-  $("next").onclick = () => { idx++; idx < PUZZLES.length ? start() : results_(); };
+  $("next").onclick = LX.showResult;
 }
 
-/* ---------- Results ---------- */
-function shareText(){
-  const total = results.reduce((a, r) => a + r.stars, 0);
-  return `Literal Lens ${total}/${PUZZLES.length * 3}\n` + results.map(r => starStr(r.stars)).join("\n");
-}
-function results_(){
-  $("dots").innerHTML = PUZZLES.map(() => `<i class="done"></i>`).join("");
-  const total = results.reduce((a, r) => a + r.stars, 0);
-  $("main").innerHTML = `<section class="card">
-    <div class="total"><div class="label">Today's lenses</div><div class="big">${total}<small> / ${PUZZLES.length * 3}</small></div></div>
-    <div style="margin-top:16px;border-top:1px solid var(--line)">${results.map(r => `<div class="rr"><span class="t">${r.mixed}</span><span class="s">${starStr(r.stars)}</span></div>`).join("")}</div>
-    <textarea class="share" id="share" rows="${results.length + 1}" readonly>${shareText()}</textarea>
-    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
-  </section>`;
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
-    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
-  };
-  $("again").onclick = reset;
-}
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+LX.setup({
+  rules: {
+    goal: "A mixed metaphor has been rewritten literally. Pick the idioms it was built from.",
+    bullets: [
+      "Read the literal sentence, then tap the idiom cards that are hiding in it. Some cards are decoys.",
+      "When you have them all, the sentence turns back into the mixed metaphor.",
+      "Hints: highlight one idiom's words, remove two decoys, reveal an idiom."
+    ],
+    example: "<i>That is the manner in which the biscuit rebounds</i> hides <b>that's the way the cookie crumbles</b> and <b>that's the way the ball bounces</b>: “That's the way the cookie bounces.”",
+    stars: ["no mistakes and no hints", "one mistake or one hint", "more than that"]
+  },
+  onGiveUp(){
+    if (!g || g.done) return;
+    g.gaveUp = true; P().idioms.forEach((_, i) => g.found.add(i)); render(); finish();
+  },
+  reviewable: true
+});
 reset();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

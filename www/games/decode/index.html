@@ -127,22 +127,17 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
 <div class="app">
   <header>
     <div class="brand">Decode<span>.</span></div>
-    <div class="icons">
-      <button class="icon" id="bHelp" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14M12 17.2v.1"/></svg></button>
-      <button class="icon" id="bArch" aria-label="Practice"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M9 4v5"/></svg></button>
-      <button class="icon" id="bStats" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
-    </div>
   </header>
 
   <div class="meta">
     <div><span id="mNum"></span> · <span id="mDate"></span></div>
     <div style="display:flex;gap:10px;align-items:center">
-      <span class="streak" id="mStreak"></span>
       <span class="pill" id="mLevel"></span>
     </div>
   </div>
@@ -150,32 +145,6 @@
   <main id="main"></main>
 </div>
 
-<div class="scrim" id="mHelp"><div class="sheet">
-  <button class="x" data-close>×</button>
-  <h2>How to play</h2>
-  <p>Today's word has been respelled. Every letter is a real English spelling of a sound, or a silent letter, taken from a real English word.</p>
-  <div class="ex"><span class="enc"><span>PH</span><span>I</span><span>TI</span></span><span class="to">→</span><span>FISH</span></div>
-  <div class="ex-gloss">PH as in <i>philosophy</i> · I as in <i>sit</i> · TI as in <i>nation</i></div>
-  <p>Say it, don't spell it. You have five guesses. Hints split the word into its sounds, then show the words each spelling comes from.</p>
-</div></div>
-
-<div class="scrim" id="mStats"><div class="sheet">
-  <button class="x" data-close>×</button>
-  <h2>Statistics</h2>
-  <div class="stats" id="statsGrid"></div>
-  <div class="h3">Guess distribution</div>
-  <div class="dist" id="dist"></div>
-</div></div>
-
-<div class="scrim" id="mArch"><div class="sheet">
-  <button class="x" data-close>×</button>
-  <h2>Practice</h2>
-  <p style="color:var(--muted);font-size:14px;margin-top:2px">Earlier puzzles. These don't count towards your streak.</p>
-  <div class="arch" id="archList"></div>
-  <button class="btn alt" id="backToday" style="width:100%;margin-top:16px">Back to today's puzzle</button>
-</div></div>
-
-<div class="toast" id="toast"></div>
 
 <script>
 /* ---------- Curated puzzles ----------
@@ -223,23 +192,8 @@ const PUZZLES = [
     {e:"QUE", s:"K", ipa:"k", ref:"uni[que]", note:"UE is silent"} ]},
 ];
 const MAX = 5;
-const LAUNCH = new Date(2026, 9, 29); // puzzle #1 date (local)
 
-/* ---------- Storage (best effort) ---------- */
-const mem = {};
-const store = {
-  get(k, d){ try{ const v = localStorage.getItem("lx-decode-"+k); return v ? JSON.parse(v) : (k in mem ? mem[k] : d); }catch(e){ return k in mem ? mem[k] : d; } },
-  set(k, v){ mem[k] = v; try{ localStorage.setItem("lx-decode-"+k, JSON.stringify(v)); }catch(e){} }
-};
-
-/* ---------- Day logic ---------- */
-const dayMs = 86400000;
-const today = new Date(); today.setHours(0,0,0,0);
-const todayNum = Math.floor((today - LAUNCH) / dayMs) + 1;
-const puzzleFor = n => PUZZLES[((n - 1) % PUZZLES.length + PUZZLES.length) % PUZZLES.length];
-const dateFor = n => new Date(LAUNCH.getTime() + (n - 1) * dayMs);
-
-let cur = { num: todayNum, practice: false };
+/* ---------- Today's puzzle (number, day and saved state come from the shared kit) ---------- */
 let p, st;
 
 const $ = id => document.getElementById(id);
@@ -249,21 +203,18 @@ const refHtml = r => esc(r).replace(/\[(.+?)\]/, "<mark>$1</mark>");
 const soundUnits = () => p.units.filter(u => !u.space);
 const maxHints = () => 1 + soundUnits().length;
 
-function load(num, practice){
-  cur = { num, practice };
-  p = puzzleFor(num);
-  st = store.get((practice ? "p-" : "d-") + num, { guesses: [], hints: 0, status: "playing" });
+function load(){
+  p = LX.pick(PUZZLES);
+  st = LX.state.get({ guesses: [], hints: 0, status: "playing" });
   render();
 }
-function save(){ store.set((cur.practice ? "p-" : "d-") + cur.num, st); }
+function save(){ LX.state.set(st); }
 
 /* ---------- Rendering ---------- */
 function renderMeta(){
-  $("mNum").innerHTML = cur.practice ? `<span class="practice-tag">Practice</span> · #${cur.num}` : `#${cur.num}`;
-  $("mDate").textContent = dateFor(cur.num).toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" });
+  $("mNum").textContent = `#${LX.num}`;
+  $("mDate").textContent = new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" });
   $("mLevel").textContent = p.level;
-  const s = store.get("stats", null);
-  $("mStreak").innerHTML = s && s.streak ? `🔥 ${s.streak}` : "";
 }
 
 function encodedHtml(){
@@ -331,28 +282,31 @@ function submit(raw){
   if (st.guesses.includes(raw.toUpperCase().trim())) { $("fb").textContent = "Already tried that one."; return; }
   const ok = [p.answer, ...(p.accept || [])].map(norm).includes(g);
   if (ok) {
-    st.status = "won"; st.solvedWith = raw.toUpperCase().trim(); save(); record(true); return renderReveal(true);
+    st.status = "won"; st.solvedWith = raw.toUpperCase().trim(); save(); finish(); return renderReveal(true);
   }
   st.guesses.push(raw.toUpperCase().trim());
-  if (st.guesses.length >= MAX) { st.status = "lost"; save(); record(false); return renderReveal(true); }
+  if (st.guesses.length >= MAX) { st.status = "lost"; save(); finish(); return renderReveal(true); }
   save(); render();
-  const enc = $("enc"); enc.classList.add("shake");
+  LX.shake($("enc"));
   const left = MAX - st.guesses.length;
   $("fb").textContent = left === 1 ? "Not quite. Last guess." : `Not quite. ${left} guesses left.`;
 }
 
-function record(won){
-  if (cur.practice) return;
-  const s = store.get("stats", { played:0, wins:0, streak:0, max:0, dist:[0,0,0,0,0], last:null });
-  if (s.last === cur.num) return;
-  s.played++;
-  if (won) {
-    s.wins++; s.dist[st.guesses.length]++;
-    s.streak = (s.last === cur.num - 1 && s.lastWon) ? s.streak + 1 : 1;
-    s.max = Math.max(s.max, s.streak);
-  } else s.streak = 0;
-  s.last = cur.num; s.lastWon = won;
-  store.set("stats", s);
+/* Stars: 3 solved without hints · 2 with one or two hints · 1 with more · 0 out of guesses or gave up */
+function starsFor(){
+  if (st.status !== "won") return 0;
+  return st.hints === 0 ? 3 : st.hints <= 2 ? 2 : 1;
+}
+function finish(){
+  const won = st.status === "won";
+  const how = p.units.filter(u => !u.space).map(u => `<b>${u.e}</b> as in ${refHtml(u.ref)}`).join(" · ");
+  LX.finish({
+    stars: starsFor(),
+    answer: p.answer,
+    note: `Respelled as ${p.enc}: ${how}`,
+    emoji: st.guesses.map(() => "⬛").join("") + (won ? "🟩" : "") + (st.hints ? " " + "💡".repeat(st.hints) : ""),
+    delay: 1600
+  });
 }
 
 function renderReveal(fresh){
@@ -371,91 +325,36 @@ function renderReveal(fresh){
   $("main").innerHTML = `
     <section class="reveal">
       <div class="verdict ${won ? "" : "lost"}">
-        <div class="small">${won ? (n === 1 ? "First try" : `Solved in ${n}`) + (st.hints ? ` · ${st.hints} hint${st.hints > 1 ? "s" : ""}` : "") : "Out of guesses"}</div>
+        <div class="small">${won ? (n === 1 ? "First try" : `Solved in ${n}`) + (st.hints ? ` · ${st.hints} hint${st.hints > 1 ? "s" : ""}` : "") : st.gaveUp ? "You gave up" : "Out of guesses"}</div>
         <div class="from">${p.enc}</div>
         <div class="answer">${p.answer}</div>
         ${solvedAlt ? `<div class="note">${esc(st.solvedWith)} sounds the same, so it counts.</div>` : ""}
       </div>
       <div class="breakdown">${rows}</div>
       <div class="actions">
-        <button class="btn" id="share">Share result</button>
-        <button class="btn alt" id="more">${cur.practice ? "More puzzles" : "Practice"}</button>
+        <button class="btn" id="results">See results</button>
       </div>
-      <textarea class="sharebox" id="sharebox" rows="4" readonly></textarea>
-      ${cur.practice ? "" : `<div class="next">Next puzzle in <b id="cd"></b></div>`}
     </section>`;
-  $("share").addEventListener("click", share);
-  $("more").addEventListener("click", () => openModal("mArch"));
-  tick();
+  $("results").addEventListener("click", LX.showResult);
 }
 
-function shareText(){
-  const won = st.status === "won";
-  const squares = st.guesses.map(() => "⬛").join("") + (won ? "🟩" : "");
-  const score = won ? `${st.guesses.length + 1}/${MAX}` : `X/${MAX}`;
-  return `Allomorph · Decode #${cur.num}${cur.practice ? " (practice)" : ""}\n${p.enc}\n${squares} ${score}${st.hints ? "  " + "💡".repeat(st.hints) : ""}`;
-}
-async function share(){
-  const t = shareText();
-  try { await navigator.clipboard.writeText(t); toast("Copied to clipboard"); }
-  catch(e){ const b = $("sharebox"); b.style.display = "block"; b.value = t; b.focus(); b.select(); toast("Copy the text below"); }
-}
-
-function tick(){
-  const el = $("cd"); if (!el) return;
-  const ms = today.getTime() + dayMs - Date.now();
-  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
-  el.textContent = `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-}
-setInterval(tick, 1000);
-
-/* ---------- Modals ---------- */
-function openModal(id){
-  if (id === "mStats") renderStats();
-  if (id === "mArch") renderArchive();
-  $(id).classList.add("open");
-}
-document.querySelectorAll(".scrim").forEach(s => s.addEventListener("click", e => {
-  if (e.target === s || e.target.hasAttribute("data-close")) s.classList.remove("open");
-}));
-$("bHelp").onclick = () => openModal("mHelp");
-$("bStats").onclick = () => openModal("mStats");
-$("bArch").onclick = () => openModal("mArch");
-$("backToday").onclick = () => { $("mArch").classList.remove("open"); load(todayNum, false); };
-
-function renderStats(){
-  const s = store.get("stats", { played:0, wins:0, streak:0, max:0, dist:[0,0,0,0,0] });
-  $("statsGrid").innerHTML = [
-    [s.played, "Played"], [s.played ? Math.round(100 * s.wins / s.played) : 0, "Win %"],
-    [s.streak, "Streak"], [s.max, "Best"]
-  ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
-  const top = Math.max(1, ...s.dist);
-  const todays = !cur.practice && st.status === "won" ? st.guesses.length : -1;
-  $("dist").innerHTML = s.dist.map((c, i) =>
-    `<div><span style="width:10px">${i + 1}</span><div class="bar ${i === todays ? "hl" : ""}" style="width:${Math.max(8, 100 * c / top)}%">${c}</div></div>`).join("");
-}
-
-function renderArchive(){
-  const items = [];
-  for (let n = todayNum - 1; n >= Math.max(1, todayNum - PUZZLES.length + 1); n--) items.push(n);
-  const list = $("archList");
-  if (!items.length) { list.innerHTML = `<p style="color:var(--muted)">No earlier puzzles yet.</p>`; return; }
-  list.innerHTML = items.map(n => {
-    const pz = puzzleFor(n), ps = store.get("p-" + n, null), ds = store.get("d-" + n, null);
-    const done = (ps && ps.status === "won") || (ds && ds.status === "won");
-    return `<button data-n="${n}"><span><span class="enc">${pz.enc}</span><br><span class="lv">#${n} · ${pz.level}</span></span>
-      <span class="lv ${done ? "done" : ""}">${done ? "Solved ✓" : "Play →"}</span></button>`;
-  }).join("");
-  list.querySelectorAll("button").forEach(b => b.onclick = () => { $("mArch").classList.remove("open"); load(+b.dataset.n, true); });
-}
-
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
 window.addEventListener("resize", () => { const e = $("enc"); if (e) sizeEncoded(e); });
 
-load(todayNum, false);
-if (!store.get("seenHelp", false)) { store.set("seenHelp", true); openModal("mHelp"); }
+LX.setup({
+  rules: {
+    goal: "Today's word has been respelled. Say it out loud and type the real word.",
+    bullets: [
+      "Every chunk of letters is a real English spelling of one sound, taken from a real word. Some are silent letters.",
+      "You have five guesses.",
+      "Stuck? Hints show the sounds, then the words each spelling comes from."
+    ],
+    example: '<div style="font-family:var(--serif);font-size:26px;text-align:center;letter-spacing:.04em"><span style="color:var(--unit-a)">PH</span><span style="color:var(--unit-b)">I</span><span style="color:var(--unit-a)">TI</span> <span style="color:var(--muted);font-size:18px">→</span> FISH</div><div style="text-align:center;font-size:13px;color:var(--muted)">PH as in <i>philosophy</i> · I as in <i>sit</i> · TI as in <i>nation</i></div>',
+    stars: ["solved without hints", "solved with one or two hints", "solved with more hints"]
+  },
+  onGiveUp(){ if (st.status !== "playing") return; st.status = "lost"; st.gaveUp = true; save(); finish(); renderReveal(true); },
+  reviewable: true
+});
+load();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

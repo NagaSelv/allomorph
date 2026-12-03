@@ -95,16 +95,16 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="brand"><small>Allomorph</small>Double Take<span>.</span></div>
+    <div class="brand">Double Take<span>.</span></div>
     <div class="dots" id="dots"></div>
   </header>
   <div id="main"></div>
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
 /* =====================================================================
@@ -162,7 +162,11 @@ const words = s => s.split(" ");
 let idx, results, g;
 const P = () => PUZZLES[idx];
 
-function reset(){ idx = 0; results = []; start(); }
+function reset(){
+  idx = PUZZLES.indexOf(LX.pick(PUZZLES)); results = [];
+  if (LX.result) return LX.doneView($("main"));
+  start();
+}
 function start(){
   const p = P();
   g = { order: shuffle(p.cards.map((_, i) => i)), shown: 0, newWord: -1, taps: [], down: new Set(), right: new Set(), done: false, fb: "", fbCls: "", stars: 0 };
@@ -171,7 +175,6 @@ function start(){
 
 function render(){
   const p = P();
-  $("dots").innerHTML = PUZZLES.map((_, i) => `<i class="${i < idx ? "done" : i === idx ? "cur" : ""}"></i>`).join("");
   const W = words(p.sentence);
   const hl = new Set((p.highlight || []).map(x => x.toLowerCase()));
   const isMark = (w, i) => g.done && (p.type === "garden" ? i + 1 === p.pivotIndex : hl.has(w.toLowerCase()));
@@ -199,7 +202,7 @@ function render(){
 
   $("main").innerHTML = `
     <section class="card">
-      <div class="top"><span class="pill">${p.level}</span><span class="label">Puzzle ${idx + 1} of ${PUZZLES.length}</span></div>
+      <div class="top"><span class="pill">${p.level}</span><span class="label">#${LX.num}</span></div>
       ${head}
       <div class="grid">${cards}</div>
       <div class="feedback ${g.fbCls}">${g.fb}</div>
@@ -207,7 +210,7 @@ function render(){
     </section>`;
   if ($("nextw")) $("nextw").onclick = nextWord;
   document.querySelectorAll(".pc").forEach(b => b.onclick = () => tap(+b.dataset.c));
-  if ($("next")) $("next").onclick = () => { idx++; idx < PUZZLES.length ? start() : renderResults(); window.scrollTo({ top: 0 }); };
+  if ($("next")) $("next").onclick = LX.showResult;
   g.newWord = -1;
 }
 
@@ -231,7 +234,7 @@ function tap(ci){
         g.stars = 0; g.fb = "Both taps used. Here's the real meaning."; g.fbCls = "";
         p.cards.forEach((x, i) => { if (x.role === "true") g.right.add(i); });
         finishGarden();
-      } else { g.fb = c.role === "trap" ? "That's the trap. Keep reading." : "Not this one. Keep reading."; g.fbCls = ""; render(); }
+      } else { g.fb = c.role === "trap" ? "That's the trap. Keep reading." : "Not this one. Keep reading."; g.fbCls = ""; LX.buzz(30); render(); }
     }
 }
 
@@ -245,46 +248,56 @@ function finishGarden(){
     record(); render();
   }, 500);
 }
-function record(){ results[idx] = { stars: g.stars, sentence: P().sentence, type: P().type }; }
+/* Stars: 3 right on the first tap before the twist · 2 right on the first tap after it · 1 right on the second tap · 0 both taps wrong, or gave up */
+function record(){
+  const p = P();
+  results[idx] = { stars: g.stars, sentence: p.sentence, type: p.type };
+  const truth = p.cards.find(c => c.role === "true");
+  LX.finish({
+    stars: g.stars, answer: p.sentence, answerLabel: "Today's sentence",
+    note: `It means: ${truth ? truth.caption : ""}`,
+    titbit: p.explanation.join(" "),
+    emoji: g.taps.map(ci => p.cards[ci].role === "true" ? "🟩" : "🟥").join(""),
+    delay: 1600
+  });
+}
 
 function revealHtml(p){
   const W = words(p.sentence);
   const hl = new Set((p.highlight || []).map(x => x.toLowerCase()));
   const sent = W.map((w, i) => (p.type === "garden" ? i + 1 === p.pivotIndex : hl.has(w.toLowerCase())) ? `<span class="hl">${w}</span>` : w).join(" ");
-  const notes = g.stars === 3 ? "Right first time." : g.stars === 2 ? "Correct, after the twist." : g.stars === 1 ? "Correct on the second tap." : "Both taps used.";
+  const notes = g.stars === 3 ? "Right first time." : g.stars === 2 ? "Correct, after the twist." : g.stars === 1 ? "Correct on the second tap." : g.gaveUp ? "You gave up." : "Both taps used.";
   return `<div class="reveal">
     <div class="label">${p.type === "garden" ? `The pivot: word ${p.pivotIndex}` : "The double meaning"}</div>
     <div class="rsent" style="margin-top:4px">${sent}</div>
     <div class="expl">${p.explanation.map(e => `<p>${e}</p>`).join("")}</div>
     ${p.trapNote ? `<div class="trapnote"><b>The trap:</b> ${p.trapNote}</div>` : ""}
-    <div class="earned">${starStr(g.stars)}</div><div class="earned-note">${notes}</div>
-    <button class="btn" id="next">${idx + 1 < PUZZLES.length ? "Next puzzle" : "See results"}</button>
+    <div class="earned-note">${notes}</div>
+    <button class="btn" id="next">See results</button>
   </div>`;
 }
 
-function shareText(){
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  return `Double Take ${total}/${PUZZLES.length * 3}\n` + results.map(r => starStr(r.stars)).join(" ");
-}
-function renderResults(){
-  $("dots").innerHTML = PUZZLES.map(() => `<i class="done"></i>`).join("");
-  const total = results.reduce((s, r) => s + r.stars, 0);
-  $("main").innerHTML = `<section class="card">
-    <div class="total"><div class="label">Today's double takes</div><div class="big">${total}<small> / ${PUZZLES.length * 3}</small></div></div>
-    <div style="margin-top:16px;border-top:1px solid var(--line)">${results.map(r => `<div class="rr"><span class="t">${r.sentence}</span><span class="s">${starStr(r.stars)}</span></div>`).join("")}</div>
-    <textarea class="share" id="share" rows="2" readonly>${shareText()}</textarea>
-    <div class="two"><button class="btn" id="copy">Copy result</button><button class="btn alt" id="again">Play again</button></div>
-  </section>`;
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareText()); toast("Copied"); }
-    catch(e) { const t = $("share"); t.focus(); t.select(); toast("Select and copy the text above"); }
-  };
-  $("again").onclick = reset;
-}
-let tt;
-function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+LX.setup({
+  rules: {
+    goal: "A sentence that leads you astray. Reveal it word by word and tap the card that shows what it really means.",
+    bullets: [
+      "Some sentences send you down the wrong path (a garden path); others can be read two ways.",
+      "Tap “Next word” to reveal more. Tap a card when you think you know. One card is a trap.",
+      "You get two taps."
+    ],
+    example: "<i>The complex houses…</i> sounds like a complicated set of houses, until <i>…married and single soldiers.</i> Here <i>houses</i> is the verb: the complex is where the soldiers live.",
+    stars: ["right first time, before the twist", "right first time, after the twist", "right on your second tap"]
+  },
+  onGiveUp(){
+    if (!g || g.done) return;
+    const p = P();
+    g.stars = 0; g.gaveUp = true; g.fb = "You gave up. Here's the real meaning."; g.fbCls = "";
+    p.cards.forEach((x, i) => { if (x.role === "true") g.right.add(i); });
+    finishGarden();
+  },
+  reviewable: true
+});
 reset();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>

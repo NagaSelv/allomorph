@@ -43,7 +43,8 @@
   .name{font-family:var(--serif);font-weight:700;font-size:18px;letter-spacing:-.01em}
   .desc{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .state{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
-  .game.done .state{border-color:transparent;color:var(--good);letter-spacing:.02em;font-size:14px;padding:5px 0}
+  .game.done .state{border-color:transparent;color:#B08D57;letter-spacing:2px;font-size:15px;padding:5px 0}
+  @media (prefers-color-scheme: dark){.game.done .state{color:#C9A66B}}
   .game.done .name{color:var(--muted)}
   .foot{margin-top:28px;font-size:12px;color:var(--muted);text-align:center;line-height:1.6}
   .foot button{font:inherit;color:inherit;background:none;border:none;text-decoration:underline;cursor:pointer;padding:0}
@@ -71,9 +72,9 @@
   // The ten daily puzzles, in collection order. Section decides the heading on this screen.
   const GAMES = [
     { id: "decode",              name: "Decode",              section: "Words",     desc: "Read the word from its sounds" },
-    { id: "orbitle",             name: "Orbitle",             section: "Words",     desc: "Dock letters to find the word" },
+    { id: "orbitle",             name: "Orbitle",             section: "Words",     desc: "Build clue words, dock the letters" },
     { id: "limina",              name: "Limina",              section: "Words",     desc: "Clues show letter order, never position" },
-    { id: "lexivorous",          name: "Lexivorous",          section: "Words",     desc: "Grow a word by eating rivals" },
+    { id: "lexivorous",          name: "Lexivorous",          section: "Words",     desc: "Eat today's rival word to grow" },
     { id: "mirror-words",        name: "Mirror Words",        section: "Words",     desc: "Solve the clue, then read it backwards" },
     { id: "etymology-detective", name: "Etymology Detective", section: "Words",     desc: "Name the word from its origins" },
     { id: "literal-lens",        name: "Literal Lens",        section: "Phrases",   desc: "Find the idioms behind the mix-up" },
@@ -89,18 +90,15 @@
   const $ = id => document.getElementById(id);
   const readDay = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 
-  function starStr(r){
-    // single-puzzle games show their 0–3 stars; sample sets (several puzzles) show a fraction for now
-    if (r.max === 3) return "★".repeat(r.stars) + "☆".repeat(3 - r.stars);
-    return `★ ${r.stars}/${r.max}`;
-  }
+  const starStr = r => "★".repeat(r.stars) + "☆".repeat(3 - r.stars);
+  const NUM = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026, 11, 1)) / 86400000) + 1;
 
   function render(){
     const day = readDay();
-    $("date").textContent = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    $("date").textContent = `#${NUM} · ` + d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
     const done = GAMES.filter(g => day[g.id]);
     $("played").innerHTML = `${done.length}<small> / ${GAMES.length}</small>`;
-    $("stars").textContent = done.reduce((s, g) => s + day[g.id].stars, 0);
+    $("stars").innerHTML = `${done.reduce((s, g) => s + day[g.id].stars, 0)}<small> / ${GAMES.length * 3}</small>`;
     $("dots").innerHTML = GAMES.map(g => `<i class="${day[g.id] ? "on" : ""}"></i>`).join("");
     $("ver").textContent = "build " + BUILD;
 
@@ -118,8 +116,8 @@
   }
 
   $("reset").onclick = () => {
-    // clears today's progress on this screen and every prototype's own saved state
-    Object.keys(localStorage).filter(k => k.startsWith("lx-")).forEach(k => localStorage.removeItem(k));
+    // clears today's results and saved games (the "seen the rules" flags stay)
+    Object.keys(localStorage).filter(k => k === KEY || (k.startsWith("lx-state-") && k.endsWith(DAY))).forEach(k => localStorage.removeItem(k));
     render();
   };
   window.addEventListener("pageshow", render);   // refresh when coming back from a game

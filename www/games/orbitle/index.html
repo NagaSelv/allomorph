@@ -80,6 +80,8 @@
   .next{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
   .next b{font-variant-numeric:tabular-nums;color:var(--ink)}
 </style>
+<script src="../../shared/shell.js"></script>
+<style>.see{display:block;margin:14px auto 0;border:1.5px solid var(--line);background:none;border-radius:99px;padding:10px 20px;font:600 14px var(--sans);color:var(--ink);cursor:pointer}</style>
 </head>
 <body>
 <div class="app">
@@ -103,12 +105,8 @@ const VALID=new Set("aback abacus abaft abase abased abases abash abate abated a
 
 
 /* ---------- Daily seed (UTC) ---------- */
-const now = new Date();
-const utcKey = now.toISOString().slice(0, 10);               // YYYY-MM-DD
-const dayIndex = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000);
-const LAUNCH_DAY = Math.floor(Date.UTC(2026, 10, 1) / 86400000);
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const rand = rng(dayIndex * 2654435761);
+const rand = rng(LX.num * 2654435761);   // same word and blocks for everyone on the same puzzle number
 const ANSWER = ANSWERS[Math.floor(rand() * ANSWERS.length)].toUpperCase();
 
 // Four 2x2 blocks: the answer's six letters + ten common letters, shuffled.
@@ -182,25 +180,36 @@ function summary(w, before){
 }
 
 /* ---------- State ---------- */
-const KEY = "lx-orbitle-" + utcKey;
-let guesses = [];
-try { guesses = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) {}
-const saveG = () => { try { localStorage.setItem(KEY, JSON.stringify(guesses)); } catch(e) {} };
+const saved = LX.state.get({ guesses: [], gaveUp: false });
+let guesses = saved.guesses, gaveUp = saved.gaveUp;
+const saveG = () => LX.state.set({ guesses, gaveUp });
 let picked = [];   // tile ids in order
 const solved = () => guesses.includes(ANSWER);
+const over = () => solved() || gaveUp;
+
+/* Stars: 3 solved in 1–2 guesses · 2 in 3 · 1 in 4 or more · 0 gave up */
+function finish(){
+  const n = guesses.length;
+  LX.finish({
+    stars: solved() ? (n <= 2 ? 3 : n === 3 ? 2 : 1) : 0,
+    answer: ANSWER,
+    note: solved() ? `Found in ${n} ${n === 1 ? "guess" : "guesses"}` : "You gave up",
+    emoji: guesses.map(g => score(g).map(r => r === "d" ? "🟨" : r === "o" ? "🟦" : "⬜").join("")).join("\n")
+  });
+}
 const $ = id => document.getElementById(id);
 
 /* ---------- Render ---------- */
 function render(){
   const k = knowledge(guesses);
-  $("mNum").textContent = `#${dayIndex - LAUNCH_DAY + 1} · ${new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short", timeZone:"UTC" })}`;
-  $("mGuess").textContent = solved() ? "Solved" : `Guess ${guesses.length + 1}`;
+  $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
+  $("mGuess").textContent = solved() ? "Solved" : gaveUp ? "Gave up" : `Guess ${guesses.length + 1}`;
 
-  const docked = solved() ? ANSWER.split("") : k.docked;
+  const docked = over() ? ANSWER.split("") : k.docked;
   $("slots").innerHTML = docked.map((c, i) => `<div class="slot ${c ? "d" : ""}"><span class="n">${i + 1}</span>${c || ""}</div>`).join("");
 
   const moons = [];
-  if (!solved()) [...k.found].sort().forEach(c => {
+  if (!over()) [...k.found].sort().forEach(c => {
     const remaining = ansCount(c) - k.docked.filter(x => x === c).length;
     for (let r = 0; r < remaining; r++) {
       const nots = [...(k.not[c] || [])].filter(i => k.docked[i] !== c).sort().map(i => i + 1);
@@ -210,15 +219,13 @@ function render(){
   $("moons").innerHTML = moons.join("");
   $("outs").innerHTML = k.out.size ? `Out: ${[...k.out].sort().map(c => `<s>${c}</s>`).join(" ")}` : "";
 
-  const state = c => solved() ? "" : k.out.has(c) ? "k-x" : k.docked.includes(c) ? "k-d" : k.found.has(c) ? "k-o" : "";
+  const state = c => over() ? "" : k.out.has(c) ? "k-x" : k.docked.includes(c) ? "k-d" : k.found.has(c) ? "k-o" : "";
 
-  if (solved()) {
-    const n = guesses.indexOf(ANSWER) + 1;
-    const stars = n === 1 ? "Supernova" : n === 2 ? "★★★" : n === 3 ? "★★" : "★";
+  if (over()) {
+    const n = guesses.length;
     $("main").innerHTML = `<section class="result">
-      <div class="label">Solved in ${n} ${n === 1 ? "guess" : "guesses"}</div>
-      <div class="stars">${stars}</div>
-      <div class="next">Next word in <b id="cd"></b></div></section>`;
+      <div class="label">${solved() ? `Solved in ${n} ${n === 1 ? "guess" : "guesses"}` : "You gave up"}</div>
+      <button class="see" onclick="LX.showResult()">See results</button></section>`;
   } else {
     const word = picked.map(i => TILES[i]).join("");
     $("main").innerHTML = `<section class="entry">
@@ -240,7 +247,6 @@ function render(){
   const rows = guesses.map((w, gi) => { const s = summary(w, before); before = knowledge(guesses.slice(0, gi + 1)); return { w, s, gi }; });
   $("log").innerHTML = rows.reverse().map(({ w, s, gi }) => `<div class="entryrow"><span class="gn">${gi + 1}</span>
     <span class="mini">${score(w).map((r, i) => `<span class="c-${r}">${w[i]}</span>`).join("")}</span><span class="sum">${s}</span></div>`).join("");
-  tick();
 }
 
 function pick(id){ if (picked.includes(id) || picked.length >= 6) return; picked.push(id); render(); }
@@ -248,14 +254,15 @@ function back(){ picked.pop(); render(); }
 function submit(){
   const w = picked.map(i => TILES[i]).join("");
   if (w.length < 3) return;
-  if (!VALID.has(w.toLowerCase())) { $("fb").textContent = `${w} isn't in the word list`; return; }
-  if (guesses.includes(w)) { $("fb").textContent = `Already tried ${w}`; return; }
+  if (!VALID.has(w.toLowerCase())) { $("fb").textContent = `${w} isn't in the word list`; LX.shake(document.querySelector(".cur")); return; }
+  if (guesses.includes(w)) { $("fb").textContent = `Already tried ${w}`; LX.shake(document.querySelector(".cur")); return; }
   guesses.push(w); saveG(); picked = []; render();
+  if (solved()) finish();
 }
 
 // Physical keyboard: letters pick the first free tile with that letter
 document.addEventListener("keydown", e => {
-  if (solved() || e.metaKey || e.ctrlKey) return;
+  if (over() || e.metaKey || e.ctrlKey) return;
   if (e.key === "Backspace") return back();
   if (e.key === "Enter") return submit();
   const c = e.key.toUpperCase();
@@ -265,15 +272,21 @@ document.addEventListener("keydown", e => {
   }
 });
 
-function tick(){
-  const el = $("cd"); if (!el) return;
-  const ms = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - Date.now();
-  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
-  el.textContent = `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-}
-setInterval(tick, 1000);
+LX.setup({
+  rules: {
+    goal: "Find today's six-letter word by building clue words from the letter blocks.",
+    bullets: [
+      "Tap tiles to spell any word of 3 to 6 letters. Each tile can be used once per word.",
+      "Your word is lined up from slot 1. <b style='color:var(--gold,#B08D57)'>Docked</b>: right letter, right slot. <b style='color:var(--blue,#2D5DA8)'>Orbits</b>: in the word, another slot. Grey: not in the word.",
+      "What you learn stays in the orbit at the top. No guess limit."
+    ],
+    example: "Answer <b>PLANET</b>, you play <b>PLATE</b>: P, L, A and E dock (slots 1, 2, 3 and 5); T orbits, because PLANET has a T in another slot.",
+    stars: ["solved in 1 or 2 guesses", "solved in 3 guesses", "solved in 4 or more"]
+  },
+  onGiveUp(){ if (over()) return; gaveUp = true; saveG(); picked = []; render(); finish(); },
+  reviewable: true
+});
 render();
 </script>
-<script src="../../shared/shell.js"></script>
 </body>
 </html>
