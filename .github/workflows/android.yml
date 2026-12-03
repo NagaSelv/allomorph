@@ -2,10 +2,12 @@
 # Newest APK, always: https://github.com/<owner>/<repo>/releases/latest/download/allomorph.apk
 name: Android
 
+# Manual only for now (Actions tab → this workflow → Run workflow), while the web version is being checked.
+# To build on every push to main again, restore:
+#   push:
+#     branches: [main]
+#     paths-ignore: ["ios/**", ".github/workflows/ios.yml", "**.md"]
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["ios/**", ".github/workflows/ios.yml", "**.md"]
   workflow_dispatch:
 
 permissions:

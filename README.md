@@ -14,7 +14,7 @@ scripts/                  iOS signing helpers
 
 ## Working on a game
 
-Edit `www/games/<game>/index.html` and open `www/index.html` in a browser (or `npm run serve`). Push to `main` and both apps rebuild.
+Edit `www/games/<game>/index.html` and open `www/index.html` in a browser (or `npm run serve`). Builds are manual for now: Actions tab → Android or iOS → Run workflow.
 
 A game page needs only these two lines to fit into the app: `<link rel="stylesheet" href="../../shared/fonts.css">` in the head and `<script src="../../shared/shell.js"></script>` before `</body>`.
 
@@ -22,17 +22,17 @@ The Today screen learns that a game is finished from a small check per game in `
 
 ## Android
 
-Every push builds a test APK and publishes it as the newest release:
+Running the Android workflow (Actions tab → Run workflow) builds a test APK and publishes it as the newest release:
 `https://github.com/<owner>/<repo>/releases/latest/download/allomorph.apk`
 
 The setup is the same as in 275: a fixed test key in `android/app/test-signing.p12` (password `android`), so each new APK installs over the last one. The Play bundle needs the `UPLOAD_KEYSTORE_B64` and `UPLOAD_KEYSTORE_PASSWORD` secrets, and builds on a manual run or on a commit with `[play]` in its message.
 
 ## iOS
 
-Every push runs `ios.yml` on a GitHub Mac (macos-26, Xcode 26).
+A manual run of `ios.yml` runs on a GitHub Mac (macos-26, Xcode 26).
 
 - **No signing secrets yet:** it compiles the app for the Simulator. This proves the build works but gives you nothing to install.
-- **Secrets added:** it builds a signed App Store build and uploads it to **TestFlight**. Install the TestFlight app on your iPhone, and each push shows up there as a new build (Apple's processing usually takes 5 to 15 minutes).
+- **Secrets added:** it builds a signed App Store build and uploads it to **TestFlight**. Install the TestFlight app on your iPhone, and each run shows up there as a new build (Apple's processing usually takes 5 to 15 minutes).
 
 ### iOS signing (one time, all in a browser)
 

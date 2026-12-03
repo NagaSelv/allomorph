@@ -14,10 +14,12 @@
 #   ASC_KEY_P8_B64         the API key file (AuthKey_XXXX.p8), base64
 name: iOS
 
+# Manual only for now (Actions tab → this workflow → Run workflow), while the web version is being checked.
+# To build on every push to main again, restore:
+#   push:
+#     branches: [main]
+#     paths-ignore: ["android/**", ".github/workflows/android.yml", "**.md"]
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["android/**", ".github/workflows/android.yml", "**.md"]
   workflow_dispatch:
 
 jobs:
