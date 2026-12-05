@@ -12,13 +12,20 @@
      LX.setup({ rules:{goal, bullets:[…], example:"<html>", stars:["3 stars if…","2 if…","1 if…"]},
                 onGiveUp: fn,            // optional: reveal, then call LX.finish({stars:0,…})
                 reviewable: true })      // the game restores its finished board, so the card can be closed
-     LX.finish({ stars, answer, note, titbit, emoji })   // once, when today's puzzle is over
+     LX.finish({ solved, hints, answer, note, titbit, emoji })   // once, when today's puzzle is over
+
+   Scoring is the same in every game and is worked out here, from hints alone:
+     solved with no hints = 3 stars · one hint = 2 · two or more = 1 · not solved or gave up = 0.
+   Every game has hints, and they always stop before giving away the whole answer,
+   so 1 star still means the player did some of the work.
+   (Games not yet moved to hints still pass stars directly.)
 */
 (function () {
   "use strict";
 
   /* ---------- day and puzzle number ---------- */
-  var EPOCH = new Date(2026, 11, 1);                      // 1 Dec 2026 is puzzle #1
+  var L = (window.ALLOMORPH_CONFIG && window.ALLOMORPH_CONFIG.LAUNCH) || [2026, 11, 1];
+  var EPOCH = new Date(L[0], L[1], L[2]);                  // puzzle #1 (set in shared/config.js)
   var now = new Date();
   var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   var DAY = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
@@ -93,6 +100,7 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function home() { location.href = "../../index.html"; }
+  function starsFor(hints) { return hints <= 0 ? 3 : hints === 1 ? 2 : 1; }
   function starRow(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<i>★</i>"; return s; }
   var VERDICT = ["Not this time", "Just made it", "Solved", "Brilliant"];
 
@@ -141,8 +149,9 @@
       '<p class="lx-goal">' + r.goal + "</p>" +
       (r.bullets && r.bullets.length ? "<ul>" + r.bullets.map(function (b) { return "<li>" + b + "</li>"; }).join("") + "</ul>" : "") +
       (r.example ? '<div class="lx-ex"><span class="lx-kicker">Example</span>' + r.example + "</div>" : "") +
-      '<div class="lx-starrules">' + (r.stars || []).map(function (t, i) { return "<div><b>" + "★".repeat(3 - i) + "</b><span>" + t + "</span></div>"; }).join("") +
+      '<div class="lx-starrules">' + (r.stars || ["solved with no hints", "solved with one hint", "solved with two or more hints"]).map(function (t, i) { return "<div><b>" + "★".repeat(3 - i) + "</b><span>" + t + "</span></div>"; }).join("") +
       "<div><b style=\"color:var(--muted)\">0</b><span>not solved, or you gave up</span></div></div>" +
+      (r.hints ? '<p style="font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.45">' + r.hints + "</p>" : "") +
       '<button class="lx-btn" data-go>' + (load("lx-seen-" + id, false) ? "Back to the puzzle" : "Play") + "</button></div>";
     var box = sheet(html);
     box.querySelector("[data-go]").onclick = closeSheet;
@@ -217,10 +226,12 @@
   window.LX = {
     day: DAY, num: NUM, game: id,
     get result() { return result; },
+    starsFor: starsFor, starRow: starRow,
     pick: function (list) { return list[((NUM - 1) % list.length + list.length) % list.length]; },
     setup: function (o) { for (var k in o) cfg[k] = o[k]; if (ready) refreshGiveUp(); },
     finish: function (r) {
       if (result) return;
+      if (r.stars == null) r.stars = r.solved ? starsFor(r.hints | 0) : 0;
       r.stars = Math.max(0, Math.min(3, r.stars | 0));
       result = { stars: r.stars, max: 3, answer: r.answer, answerLabel: r.answerLabel, note: r.note, titbit: r.titbit, emoji: r.emoji, at: Date.now() };
       var day = load(DAY_KEY, {}); day[id] = result; save(DAY_KEY, day);

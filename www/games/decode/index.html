@@ -40,10 +40,13 @@
   .encoded .word + .word{margin-top:.14em}
   .encoded .u{display:inline-block;transition:margin .5s cubic-bezier(.2,.8,.2,1), color .4s;position:relative}
   .encoded .u::after{content:"";position:absolute;left:4%;right:4%;bottom:-.06em;height:.055em;border-radius:9px;background:currentColor;transform:scaleX(0);transition:transform .5s .1s}
-  .encoded.split .u{margin:0 .12em}
-  .encoded.split .u::after{transform:scaleX(1)}
-  .encoded.split .u:nth-child(odd){color:var(--unit-a)}
-  .encoded.split .u:nth-child(even){color:var(--unit-b)}
+  .encoded .u.rev{margin:0 .12em}
+  .encoded .u.rev::after{transform:scaleX(1)}
+  .encoded .u.rev.a{color:var(--unit-a)}
+  .encoded .u.rev.b{color:var(--unit-b)}
+  .starsnow{font-size:13px;color:var(--muted);text-align:center;margin-top:12px}
+  .starsnow b{color:#B08D57;letter-spacing:2px;font-weight:400;font-size:15px}
+  @media (prefers-color-scheme:dark){.starsnow b{color:#C9A66B}}
   .encoded.shake{animation:shake .42s}
   @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 
@@ -127,6 +130,7 @@
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
 </style>
+<script src="../../shared/config.js"></script>
 <script src="../../shared/shell.js"></script>
 <script src="puzzles.js"></script>
 </head>
@@ -162,7 +166,9 @@ const norm = s => s.toUpperCase().replace(/[^A-Z]/g, "");
 const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const refHtml = r => esc(r).replace(/\[(.+?)\]/, "<mark>$1</mark>");
 const soundUnits = () => p.units.filter(u => !u.space);
-const maxHints = () => 1 + soundUnits().length;
+/* A hint reveals the next sound, left to right: its letters and the word they come from.
+   Hints stop one sound short, so the last sound is always the player's own work. */
+const maxHints = () => Math.max(1, soundUnits().length - 1);
 
 function load(){
   p = LX.pick(PUZZLES);
@@ -182,23 +188,21 @@ function encodedHtml(){
   // Group units into words
   const words = [[]];
   p.units.forEach(u => u.space ? words.push([]) : words[words.length - 1].push(u));
-  return words.map(w => `<span class="word">${w.map(u => `<span class="u">${u.e}</span>`).join("")}</span>`).join("");
+  let k = 0;
+  return words.map(w => `<span class="word">${w.map(u => { const i = k++; return `<span class="u ${i < st.hints ? "rev " + (i % 2 ? "b" : "a") : ""}">${u.e}</span>`; }).join("")}</span>`).join("");
 }
 
 function sizeEncoded(el){
   const longest = Math.max(...p.enc.split(" ").map(w => w.length));
   const width = Math.min(window.innerWidth, 460) - 40;
-  const split = st.hints > 0 ? 0.25 * soundUnits().length / p.enc.split(" ").length : 0;
+  const split = 0.25 * Math.min(st.hints + 1, soundUnits().length) / p.enc.split(" ").length;
   el.style.fontSize = Math.min(p.enc.includes(" ") ? 72 : 92, Math.floor(width / ((longest + split) * 0.74))) + "px";
 }
 
 function hintsHtml(){
-  let h = "";
-  if (st.hints >= 1) h += `<div class="hint"><b>${soundUnits().length} sounds.</b> Each colour is one sound.</div>`;
-  soundUnits().slice(0, Math.max(0, st.hints - 1)).forEach(u => {
-    h += `<div class="hint"><b>${u.e}</b> as in <span style="font-family:var(--serif);font-size:16px">${refHtml(u.ref)}</span></div>`;
-  });
-  return h;
+  return soundUnits().slice(0, st.hints).map((u, i) =>
+    `<div class="hint"><b style="color:var(${i % 2 ? "--unit-b" : "--unit-a"})">${u.e}</b> = ${u.s}, as in <span style="font-family:var(--serif);font-size:16px">${refHtml(u.ref)}</span>${u.note ? ` <span style="color:var(--muted);font-size:13px">(${u.note})</span>` : ""}</div>`
+  ).join("");
 }
 
 function render(){
@@ -208,7 +212,7 @@ function render(){
   $("main").innerHTML = `
     <section class="stage">
       <div class="prompt">Decode ${p.enc.includes(" ") ? "the phrase" : "the word"}</div>
-      <div class="encoded ${st.hints > 0 ? "split" : ""}" id="enc">${encodedHtml()}</div>
+      <div class="encoded" id="enc">${encodedHtml()}</div>
       <div class="hints">${hintsHtml()}</div>
     </section>
     <div class="guesses">${st.guesses.map(g => `<span class="g">${esc(g)}</span>`).join("")}</div>
@@ -219,10 +223,11 @@ function render(){
     </form>
     <div class="row">
       <button class="ghost" id="hint" ${st.hints >= maxHints() ? "disabled" : ""}>
-        💡 ${st.hints === 0 ? "Show the sounds" : st.hints >= maxHints() ? "No more hints" : "Reveal a source word"}
+        💡 ${st.hints >= maxHints() ? "No more hints" : `Reveal a sound (${maxHints() - st.hints} left)`}
       </button>
       <div class="attempts" title="${left} guesses left">${Array.from({length: MAX}, (_, i) => `<span class="dot ${i < st.guesses.length ? "used" : ""}"></span>`).join("")}</div>
-    </div>`;
+    </div>
+    <div class="starsnow">Solve now for <b>${LX.starRow(LX.starsFor(st.hints)).replace(/<i>★<\/i>/g, "☆")}</b>${st.hints < maxHints() ? (st.hints === 0 ? " · a hint costs a star" : st.hints === 1 ? " · one more hint costs a star" : "") : ""}</div>`;
   const enc = $("enc"); sizeEncoded(enc);
   const inp = $("in");
   inp.addEventListener("input", () => { $("sub").disabled = !norm(inp.value); $("fb").textContent = ""; });
@@ -253,16 +258,12 @@ function submit(raw){
   $("fb").textContent = left === 1 ? "Not quite. Last guess." : `Not quite. ${left} guesses left.`;
 }
 
-/* Stars: 3 solved without hints · 2 with one or two hints · 1 with more · 0 out of guesses or gave up */
-function starsFor(){
-  if (st.status !== "won") return 0;
-  return st.hints === 0 ? 3 : st.hints <= 2 ? 2 : 1;
-}
+/* Stars come from the shared rule: no hints 3 · one hint 2 · more 1 · not solved 0 */
 function finish(){
   const won = st.status === "won";
   const how = p.units.filter(u => !u.space).map(u => `<b>${u.e}</b> as in ${refHtml(u.ref)}`).join(" · ");
   LX.finish({
-    stars: starsFor(),
+    solved: won, hints: st.hints,
     answer: p.answer,
     note: `Respelled as ${p.enc}: ${how}`,
     emoji: st.guesses.map(() => "⬛").join("") + (won ? "🟩" : "") + (st.hints ? " " + "💡".repeat(st.hints) : ""),
@@ -307,10 +308,9 @@ LX.setup({
     bullets: [
       "Every chunk of letters is a real English spelling of one sound, taken from a real word. Some are silent letters.",
       "You have five guesses.",
-      "Stuck? Hints show the sounds, then the words each spelling comes from."
+      "Stuck? Each hint reveals one sound: its letters and the word they come from. Hints stop before the last sound."
     ],
     example: '<div style="font-family:var(--serif);font-size:26px;text-align:center;letter-spacing:.04em"><span style="color:var(--unit-a)">PH</span><span style="color:var(--unit-b)">I</span><span style="color:var(--unit-a)">TI</span> <span style="color:var(--muted);font-size:18px">→</span> FISH</div><div style="text-align:center;font-size:13px;color:var(--muted)">PH as in <i>philosophy</i> · I as in <i>sit</i> · TI as in <i>nation</i></div>',
-    stars: ["solved without hints", "solved with one or two hints", "solved with more hints"]
   },
   onGiveUp(){ if (st.status !== "playing") return; st.status = "lost"; st.gaveUp = true; save(); finish(); renderReveal(true); },
   reviewable: true
