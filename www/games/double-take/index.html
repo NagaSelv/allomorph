@@ -267,7 +267,7 @@ function revealHtml(p){
   const W = words(p.sentence);
   const hl = new Set((p.highlight || []).map(x => x.toLowerCase()));
   const sent = W.map((w, i) => (p.type === "garden" ? i + 1 === p.pivotIndex : hl.has(w.toLowerCase())) ? `<span class="hl">${w}</span>` : w).join(" ");
-  const notes = g.stars === 3 ? "Right first time." : g.stars === 2 ? "Correct, after the twist." : g.stars === 1 ? "Correct on the second tap." : g.gaveUp ? "You gave up." : "Both taps used.";
+  const notes = g.stars === 3 ? "Right first time." : g.stars === 2 ? "Correct, after the twist." : g.stars === 1 ? "Correct on the second tap." : g.gaveUp ? "Answer revealed." : "Both taps used.";
   return `<div class="reveal">
     <div class="label">${p.type === "garden" ? `The pivot: word ${p.pivotIndex}` : "The double meaning"}</div>
     <div class="rsent" style="margin-top:4px">${sent}</div>
@@ -279,7 +279,9 @@ function revealHtml(p){
 }
 
 LX.setup({
+  revealLabel: "Reveal answer",
   rules: {
+    zero: "both taps wrong, or you revealed the answer",
     goal: "A sentence that leads you astray. Reveal it word by word and tap the card that shows what it really means.",
     bullets: [
       "Some sentences send you down the wrong path (a garden path); others can be read two ways.",
@@ -292,7 +294,7 @@ LX.setup({
   onGiveUp(){
     if (!g || g.done) return;
     const p = P();
-    g.stars = 0; g.gaveUp = true; g.fb = "You gave up. Here's the real meaning."; g.fbCls = "";
+    g.stars = 0; g.gaveUp = true; g.fb = "Here's the real meaning."; g.fbCls = "";
     p.cards.forEach((x, i) => { if (x.role === "true") g.right.add(i); });
     finishGarden();
   },

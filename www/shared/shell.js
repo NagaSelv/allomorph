@@ -10,12 +10,13 @@
 
    A game calls:
      LX.setup({ rules:{goal, bullets:[…], example:"<html>", stars:["3 stars if…","2 if…","1 if…"]},
-                onGiveUp: fn,            // optional: reveal, then call LX.finish({stars:0,…})
+                onGiveUp: fn,            // the Reveal button: show the answer, then call LX.finish({solved:false,…})
+                revealLabel: "Reveal word",  // or "Reveal answer" for phrase and sentence games
                 reviewable: true })      // the game restores its finished board, so the card can be closed
      LX.finish({ solved, hints, answer, note, titbit, emoji })   // once, when today's puzzle is over
 
    Scoring is the same in every game and is worked out here, from hints alone:
-     solved with no hints = 3 stars · one hint = 2 · two or more = 1 · not solved or gave up = 0.
+     solved with no hints = 3 stars · one hint = 2 · two or more = 1 · answer revealed (or not played) = 0.
    Every game has hints, and they always stop before giving away the whole answer,
    so 1 star still means the player did some of the work.
    (Games not yet moved to hints still pass stars directly.)
@@ -36,7 +37,7 @@
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  var cfg = { rules: null, onGiveUp: null, reviewable: false };
+  var cfg = { rules: null, onGiveUp: null, reviewable: false, revealLabel: "Reveal answer" };
   var name = "";
   var result = load(DAY_KEY, {})[id] || null;
 
@@ -51,7 +52,8 @@
     ".lx-ic:active{background:var(--line)}",
     ".lx-ic svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
     ".lx-back{margin-left:-10px}.lx-back svg{width:23px;height:23px;stroke-width:2}",
-    ".lx-gu{border:none;background:none;font:600 13px var(--sans);color:var(--muted);padding:8px 6px;cursor:pointer}",
+    ".lx-gu{border:1.5px solid var(--line);background:none;border-radius:99px;font:600 13px var(--sans);color:var(--ink);padding:7px 12px;margin-right:4px;cursor:pointer;white-space:nowrap}",
+    ".lx-gu:active{background:var(--line)}",
     ".lx-gu[hidden]{display:none}",
     /* sheets */
     ".lx-scrim{position:fixed;inset:0;background:rgba(10,10,8,.45);display:none;align-items:flex-end;justify-content:center;z-index:100}",
@@ -150,7 +152,7 @@
       (r.bullets && r.bullets.length ? "<ul>" + r.bullets.map(function (b) { return "<li>" + b + "</li>"; }).join("") + "</ul>" : "") +
       (r.example ? '<div class="lx-ex"><span class="lx-kicker">Example</span>' + r.example + "</div>" : "") +
       '<div class="lx-starrules">' + (r.stars || ["solved with no hints", "solved with one hint", "solved with two or more hints"]).map(function (t, i) { return "<div><b>" + "★".repeat(3 - i) + "</b><span>" + t + "</span></div>"; }).join("") +
-      "<div><b style=\"color:var(--muted)\">0</b><span>not solved, or you gave up</span></div></div>" +
+      "<div><b style=\"color:var(--muted)\">0</b><span>" + (r.zero || "you revealed the answer") + "</span></div></div>" +
       (r.hints ? '<p style="font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.45">' + r.hints + "</p>" : "") +
       '<button class="lx-btn" data-go>' + (load("lx-seen-" + id, false) ? "Back to the puzzle" : "Play") + "</button></div>";
     var box = sheet(html);
@@ -159,8 +161,8 @@
   }
 
   function confirmGiveUp() {
-    var box = sheet('<div class="lx-confirm"><h2>Give up?</h2><p>You\'ll see today\'s answer, and this puzzle scores no stars.</p>' +
-      '<div class="lx-row"><button class="lx-btn alt" data-no>Keep playing</button><button class="lx-btn" data-yes>Give up</button></div></div>');
+    var box = sheet('<div class="lx-confirm"><h2>' + esc(cfg.revealLabel) + '?</h2><p>You\'ll see today\'s answer, and this puzzle scores no stars.</p>' +
+      '<div class="lx-row"><button class="lx-btn alt" data-no>Keep playing</button><button class="lx-btn" data-yes>' + esc(cfg.revealLabel) + '</button></div></div>');
     box.querySelector("[data-no]").onclick = closeSheet;
     box.querySelector("[data-yes]").onclick = function () { closeSheet(); if (cfg.onGiveUp) cfg.onGiveUp(); };
   }
@@ -204,13 +206,13 @@
     back.setAttribute("aria-label", "Back to today's puzzles"); back.onclick = home;
     header.insertBefore(left, brand); left.appendChild(back); left.appendChild(brand);
     var right = el("div", "lx-right");
-    gu = el("button", "lx-gu", "Give up"); gu.onclick = confirmGiveUp; gu.hidden = true;
+    gu = el("button", "lx-gu", esc(cfg.revealLabel)); gu.onclick = confirmGiveUp; gu.hidden = true;
     var help = el("button", "lx-ic", '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14M12 17.2v.1"/></svg>');
     help.setAttribute("aria-label", "How to play"); help.onclick = showRules;
     right.appendChild(gu); right.appendChild(help);
     header.appendChild(right);
   }
-  function refreshGiveUp() { if (gu) gu.hidden = !cfg.onGiveUp || !!result; }
+  function refreshGiveUp() { if (gu) { gu.textContent = cfg.revealLabel; gu.hidden = !cfg.onGiveUp || !!result; } }
 
   var ready = false;
   function start() {

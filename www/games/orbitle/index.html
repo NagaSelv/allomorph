@@ -194,7 +194,7 @@ function finish(){
   LX.finish({
     stars: solved() ? (n <= 2 ? 3 : n === 3 ? 2 : 1) : 0,
     answer: ANSWER,
-    note: solved() ? `Found in ${n} ${n === 1 ? "guess" : "guesses"}` : "You gave up",
+    note: solved() ? `Found in ${n} ${n === 1 ? "guess" : "guesses"}` : "Answer revealed",
     emoji: guesses.map(g => score(g).map(r => r === "d" ? "🟨" : r === "o" ? "🟦" : "⬜").join("")).join("\n")
   });
 }
@@ -204,7 +204,7 @@ const $ = id => document.getElementById(id);
 function render(){
   const k = knowledge(guesses);
   $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
-  $("mGuess").textContent = solved() ? "Solved" : gaveUp ? "Gave up" : `Guess ${guesses.length + 1}`;
+  $("mGuess").textContent = solved() ? "Solved" : gaveUp ? "Revealed" : `Guess ${guesses.length + 1}`;
 
   const docked = over() ? ANSWER.split("") : k.docked;
   $("slots").innerHTML = docked.map((c, i) => `<div class="slot ${c ? "d" : ""}"><span class="n">${i + 1}</span>${c || ""}</div>`).join("");
@@ -225,7 +225,7 @@ function render(){
   if (over()) {
     const n = guesses.length;
     $("main").innerHTML = `<section class="result">
-      <div class="label">${solved() ? `Solved in ${n} ${n === 1 ? "guess" : "guesses"}` : "You gave up"}</div>
+      <div class="label">${solved() ? `Solved in ${n} ${n === 1 ? "guess" : "guesses"}` : "Answer revealed"}</div>
       <button class="see" onclick="LX.showResult()">See results</button></section>`;
   } else {
     const word = picked.map(i => TILES[i]).join("");
@@ -274,6 +274,7 @@ document.addEventListener("keydown", e => {
 });
 
 LX.setup({
+  revealLabel: "Reveal word",
   rules: {
     goal: "Find today's six-letter word by building clue words from the letter blocks.",
     bullets: [

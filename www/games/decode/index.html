@@ -285,7 +285,7 @@ function renderReveal(fresh){
   $("main").innerHTML = `
     <section class="reveal">
       <div class="verdict ${won ? "" : "lost"}">
-        <div class="small">${won ? (n === 1 ? "First try" : `Solved in ${n}`) + (st.hints ? ` · ${st.hints} hint${st.hints > 1 ? "s" : ""}` : "") : st.gaveUp ? "You gave up" : "Out of guesses"}</div>
+        <div class="small">${won ? (n === 1 ? "First try" : `Solved in ${n}`) + (st.hints ? ` · ${st.hints} hint${st.hints > 1 ? "s" : ""}` : "") : st.gaveUp ? "Answer revealed" : "Out of guesses"}</div>
         <div class="from">${p.enc}</div>
         <div class="answer">${p.answer}</div>
         ${solvedAlt ? `<div class="note">${esc(st.solvedWith)} sounds the same, so it counts.</div>` : ""}
@@ -301,6 +301,7 @@ function renderReveal(fresh){
 window.addEventListener("resize", () => { const e = $("enc"); if (e) sizeEncoded(e); });
 
 LX.setup({
+  revealLabel: "Reveal word",
   rules: {
     goal: "Today's word has been respelled. Say it out loud and type the real word.",
     bullets: [

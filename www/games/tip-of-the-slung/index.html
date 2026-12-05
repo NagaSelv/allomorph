@@ -259,7 +259,7 @@ function finish(how){
   const stars = starsNow();
   const sidePair = ws => ws.map((w, i) => typeof w === "string" ? w
     : `${w.p}<span class="o">${w.o || "∅"}</span>·${w.r}`).join(" ");
-  const note = how === "shown" ? (g.tries >= MAX_TRIES ? "Five tries used, so here's the answer." : "You gave up.")
+  const note = how === "shown" ? (g.tries >= MAX_TRIES ? "Five tries used, so here's the answer." : "Answer revealed.")
     : g.hints === 2 ? "Solved after seeing the swapped sounds." : g.hints === 1 ? "Solved with one silly word." : "Solved without hints.";
   $("main").innerHTML = `
     <section class="card">
@@ -307,7 +307,9 @@ function jump(p){
 }
 
 LX.setup({
+  revealLabel: "Reveal answer",
   rules: {
+    zero: "out of tries, or you revealed the answer",
     goal: "One clue, two meanings. Find the sensible phrase whose spoonerism (first sounds swapped) fits the silly side.",
     bullets: [
       "The first half of the clue defines the sensible phrase; the part after “or” defines its silly twin.",

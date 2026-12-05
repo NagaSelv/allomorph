@@ -116,7 +116,7 @@ function finish(){
   LX.finish({
     stars: won() ? (n <= 3 ? 3 : n <= 5 ? 2 : 1) : 0,
     answer: ANSWER,
-    note: won() ? `Found in ${n} of ${MAX}` : gaveUp ? "You gave up" : "Out of guesses",
+    note: won() ? `Found in ${n} of ${MAX}` : gaveUp ? "Answer revealed" : "Out of guesses",
     emoji: guesses.map(g => g === ANSWER ? "🟩" : scoreClue(g, ANSWER).length ? "🟧" : "⬜").join("")
   });
 }
@@ -124,7 +124,7 @@ const $ = id => document.getElementById(id);
 
 function render(msg){
   $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
-  $("mCount").textContent = won() ? "Solved" : gaveUp ? "Gave up" : over() ? "Out of guesses" : `Guess ${guesses.length + 1} of ${MAX}`;
+  $("mCount").textContent = won() ? "Solved" : gaveUp ? "Revealed" : over() ? "Out of guesses" : `Guess ${guesses.length + 1} of ${MAX}`;
 
   if (over()) {
     $("top").innerHTML = `<div class="result ${won() ? "" : "lost"}">
@@ -175,7 +175,9 @@ function press(k){
 }
 
 LX.setup({
+  revealLabel: "Reveal word",
   rules: {
+    zero: "out of guesses, or you revealed the answer",
     goal: "Find the hidden five-letter word in six guesses.",
     bullets: [
       "Each guess tells you about pairs of its letters that are also in the hidden word.",

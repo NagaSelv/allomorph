@@ -129,7 +129,7 @@ const starsFor = w => !w ? 0 : w.length >= P.par ? 3 : w.length === P.par - 1 ? 
 
 function meta(){
   $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
-  $("mPill").textContent = st.word ? `${st.word.length} letters` : st.gaveUp ? "Gave up" : `Target ${P.par} letters`;
+  $("mPill").textContent = st.word ? `${st.word.length} letters` : st.gaveUp ? "Revealed" : `Target ${P.par} letters`;
 }
 
 let picked = [], tiles = [];
@@ -195,7 +195,7 @@ function done(){
   meta();
   $("main").innerHTML = `
     <section class="hero center">
-      <div class="label">${st.word ? `${U(P.you)} ate ${U(P.them)} and became` : "You gave up"}</div>
+      <div class="label">${st.word ? `${U(P.you)} ate ${U(P.them)} and became` : "Answer revealed"}</div>
       <div class="big you" style="font-size:${fit(st.word || P.best[0])}px">${U(st.word || P.best[0])}</div>
       <button class="see" onclick="LX.showResult()">See results</button>
     </section>`;
@@ -216,6 +216,7 @@ document.addEventListener("keydown", e => {
 });
 
 LX.setup({
+  revealLabel: "Reveal word",
   rules: {
     goal: "You are a word. Eat today's opponent by making one longer word from both sets of letters.",
     bullets: [
