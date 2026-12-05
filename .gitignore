@@ -20,3 +20,7 @@ ios/DerivedData/
 *.p8
 *.mobileprovision
 signing/
+
+# Owner-only review lists (contain answers); never commit
+content/*/review.csv
+content/*/candidates.csv
