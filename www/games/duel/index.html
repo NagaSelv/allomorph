@@ -109,6 +109,7 @@
 </div>
 
 <script src="words.js"></script>
+<script src="puzzles.js"></script>
 <script src="rules.js"></script>
 <script src="daily.js"></script>
 <script>
@@ -123,7 +124,15 @@ const MAX_HINTS = 3;
 
 let lex, P, st;
 
-/* Today's pair: a 4-letter and a 5-letter word whose longest common combined word is 6–7 letters.
+/* Today's pair from the year list (content/duel/build.py): the two words and the level; the target length and
+   answers are worked out here with the same rules. */
+function dayFromList(){
+  const d = LX.pick(window.DUEL_PUZZLES);
+  const legal = duelLegal(d.a, d.b), par = Math.max(...legal.map(w => w.length));
+  return { a: d.a, b: d.b, par, best: legal.filter(w => w.length === par), level: d.level };
+}
+
+/* Fallback when there's no list: today's pair: a 4-letter and a 5-letter word whose longest common combined word is 6–7 letters.
    That length is the target; every common word of that length is a valid answer. */
 function makeDay(num){
   const split = x => x.split ? x.split(" ") : x;
@@ -172,7 +181,7 @@ function hintOrder(){
 const shownSlots = () => new Set(hintOrder().slice(0, st.hints));
 
 function meta(){
-  $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
+  $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}${P.level ? " · " + P.level : ""}`;
   $("mPill").textContent = st.word ? "Solved" : st.gaveUp ? "Revealed" : `Target: ${P.par} letters`;
 }
 
@@ -313,7 +322,7 @@ setTimeout(() => {
   const split = x => x.split ? x.split(" ") : x;
   const words = split(LEX_WORDS);
   lex = { words, dict: new Set(words), common: LEX_COMMON };
-  P = makeDay(LX.num);
+  P = window.DUEL_PUZZLES ? dayFromList() : makeDay(LX.num);
   st = LX.state.get({ word: null, gaveUp: false, hints: 0, tries: [] });
   if (st.hints == null) st.hints = 0; if (!st.tries) st.tries = [];
   if (st.word || st.gaveUp) { LX.refreshResult(resultText()); done(); } else play();

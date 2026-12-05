@@ -29,3 +29,16 @@ To change a puzzle by hand, edit `puzzles.js` after the final build. A rebuild o
 - The app's year comes from the far end of the web Thread's weekday and weekend lists, so the app and the website
   don't share words for years. Weekends (Sat, Sun) use the harder list. Each word carries its 100 simulated runs
   (the "today's benchmark" line on the results card).
+
+## Duel (`content/duel/`)
+
+- `candidates.js` (node): 3,000 candidate pairs (4-letter + 5-letter word) with their target length and answers,
+  using the game's rules.
+- `build.py`: scores each day's difficulty, picks 365 days and lays them out on the weekly pattern
+  (Easy, Easy, Medium, Medium, Hard, Hard, Fiendish).
+  - **Score:** 7-letter target +1.2; one answer +1.0, two answers +0.5; plus 0.8 per point the easiest
+    answer's word frequency (zipf) is below 4.5.
+  - **Filters:** no source word repeats within 45 days; no crude words or abbreviations; the easiest answer
+    has zipf ≥ 2.8.
+  - **Writes:** `www/games/duel/puzzles.js` (the two words and the level; the game works out the answers) and
+    `review.csv` (with answers).
