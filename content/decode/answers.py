@@ -2,7 +2,7 @@
 import re, cmudict, wordfreq
 
 D = cmudict.dict()
-ENABLE = set(open("/home/claude/allomorph/www/games/lexivorous/words.js").read().split('"')[1].split())
+ENABLE = set(open("/home/claude/allomorph/www/games/duel/words.js").read().split('"')[1].split())
 strip = lambda ph: [re.sub(r"\d", "", p) for p in ph]
 
 STOP = set("""a an the and or but if of at by for with about against between into through during before after above below

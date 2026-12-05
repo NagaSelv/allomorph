@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Allomorph · Pairwise</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<style>
+  /* Shared Allomorph tokens (same as Decode, Orbitle, Limina) */
+  :root{
+    --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+    --accent:#D9472B; --good:#2F7D5B; --you:#2D5DA8; --them:#D9472B;
+    --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D;
+      --accent:#F06A4C; --good:#5BB88D; --you:#7FA6E8; --them:#F06A4C; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 20px 32px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+  .brand span{color:var(--accent)}
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;color:var(--muted)}
+  .pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line)}
+  .label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .center{text-align:center}
+  .big{font-family:var(--serif);font-weight:700;font-size:52px;letter-spacing:.04em;line-height:1.05;margin-top:6px}
+  .you{color:var(--you)} .them{color:var(--them)}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--ink);color:var(--paper);padding:0 20px;font-weight:600;font-size:15px;width:100%}
+  .btn:disabled{opacity:.35;cursor:default}
+  .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line);width:auto}
+  .feedback{min-height:20px;text-align:center;font-size:14px;margin:10px 0;color:var(--accent);font-weight:500}
+
+  
+  .goalline{text-align:center;font-size:15px;margin:26px 0 0;line-height:1.45}
+  .goalline b{font-weight:600}
+  .slots{display:flex;justify-content:center;gap:8px;margin-top:22px}
+  .slot{width:76px;height:62px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;display:grid;place-items:center;font:700 28px var(--serif);letter-spacing:.06em;padding:0}
+  .slot.full{border:1.5px solid var(--ink);background:var(--card)}
+  .slot.hinted{border:1.5px solid var(--good);color:var(--good);background:var(--card);cursor:default}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:8px}
+  .pair{height:58px;border:none;border-radius:12px;background:var(--ink);color:var(--paper);font:700 25px var(--serif);letter-spacing:.06em;padding:0;transition:opacity .15s,transform .1s}
+  .pair:active{transform:scale(.95)}
+  .pair.used{opacity:.18}
+  .controls{display:flex;gap:8px;margin-top:20px}
+  .controls .btn{flex:1}
+  .feedback{min-height:20px;text-align:center;font-size:14px;color:var(--accent);font-weight:500;margin:10px 0 6px}
+  .hintrow{display:flex;justify-content:center;margin-top:12px}
+  .ghost{border:none;background:none;padding:6px 0;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer}
+  .ghost:disabled{opacity:.6;cursor:default}
+  .starsnow{font-size:13px;color:var(--muted);text-align:center}
+  .starsnow b{color:#B08D57;letter-spacing:2px;font-weight:400;font-size:15px}
+  .tries{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+  .hero{padding:30px 0 10px}
+  .split{font-family:var(--serif);font-weight:700;letter-spacing:.04em;line-height:1.05;margin-top:6px;color:var(--good)}
+  .split i{font-style:normal;color:var(--muted);font-weight:400;margin:0 4px}
+  .see{display:block;margin:16px auto 0;border:1.5px solid var(--line);background:none;border-radius:99px;padding:10px 20px;font:600 14px var(--sans);color:var(--ink);cursor:pointer}
+</style>
+<script src="../../shared/config.js"></script>
+<script src="../../shared/shell.js"></script>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand">Pairwise<span>.</span></div></header>
+  <div class="meta"><div id="mNum"></div><span class="pill" id="mPill"></span></div>
+  <main id="main"><div class="center" style="padding:60px 0;color:var(--muted)">Loading…</div></main>
+</div>
+<script src="puzzles.js"></script>
+<script>
+/* Pairwise (5 Dec, replaces Orbitle in the collection): eight letter pairs, one six-letter word made from three of them.
+   Pairs are used as shown. The year list (content/pairwise/build.py) guarantees exactly one dictionary word can be
+   made from any three pairs, so a wrong guess is never a real word. Unlimited tries; a hint locks one of the answer's
+   pairs into its slot (max 2, so the last pair is always the player's); stars come from hints (shared rule). */
+const $ = id => document.getElementById(id);
+const MAX_HINTS = 2;
+let P, st, slots;   // slots: three entries, each a pair index or null
+function today(){
+  const d = LX.pick(window.PAIRWISE_PUZZLES), k = window.PAIRWISE_KEY, b = atob(d.a);
+  let a = ""; for (let i = 0; i < b.length; i++) a += String.fromCharCode(b.charCodeAt(i) ^ k[i % k.length]);
+  a = a.toUpperCase();
+  const parts = [a.slice(0, 2), a.slice(2, 4), a.slice(4, 6)];
+  return { pairs: d.p, answer: a, parts, level: d.level };
+}
+/* hinted slots, in a shuffled order fixed for the day */
+function hintOrder(){
+  const idx = [0, 1, 2]; let x = (LX.num * 2654435761) >>> 0;
+  for (let i = 2; i > 0; i--) { x = (x * 1664525 + 1013904223) >>> 0; const j = x % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx;
+}
+const hinted = () => hintOrder().slice(0, st.hints);
+function meta(){
+  $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}${P.level ? " · " + P.level : ""}`;
+  $("mPill").textContent = st.solved ? "Solved" : st.gaveUp ? "Revealed" : "3 pairs · 6 letters";
+}
+function resetSlots(){
+  slots = [null, null, null];
+  for (const s of hinted()) slots[s] = P.pairs.indexOf(P.parts[s]);
+}
+function play(){
+  meta(); resetSlots();
+  $("main").innerHTML = `
+    <div class="goalline">Make a <b>six-letter word</b> from three of these pairs.</div>
+    <div class="slots" id="slots"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="grid" id="grid"></div>
+    <div class="controls">
+      <button class="btn alt" id="clr">Clear</button>
+      <button class="btn" id="go">Enter</button>
+    </div>
+    <div class="hintrow"><button class="ghost" id="hint" type="button"></button></div>
+    <div class="starsnow" id="starsnow"></div>
+    <div class="tries" id="tries"></div>`;
+  $("clr").onclick = () => { resetSlots(); draw(); };
+  $("go").onclick = submit;
+  $("hint").onclick = useHint;
+  draw();
+}
+function draw(){
+  const lock = new Set(hinted());
+  $("slots").innerHTML = slots.map((p, s) => lock.has(s)
+    ? `<div class="slot hinted" aria-label="Hint">${P.pairs[p]}</div>`
+    : `<button class="slot ${p == null ? "" : "full"}" data-s="${s}" aria-label="Slot ${s + 1}">${p == null ? "" : P.pairs[p]}</button>`).join("");
+  $("slots").querySelectorAll("button.slot").forEach(b => b.onclick = () => { slots[+b.dataset.s] = null; draw(); });
+  $("grid").innerHTML = P.pairs.map((p, i) => `<button class="pair ${slots.includes(i) ? "used" : ""}" data-i="${i}">${p}</button>`).join("");
+  $("grid").querySelectorAll(".pair").forEach(b => b.onclick = () => pick(+b.dataset.i));
+  $("go").disabled = slots.includes(null);
+  const left = MAX_HINTS - st.hints;
+  $("hint").disabled = left <= 0;
+  $("hint").textContent = left <= 0 ? "💡 No more hints" : `💡 Hint: place a pair (${left} left)`;
+  $("starsnow").innerHTML = `Solve now for <b>${LX.starRow(LX.starsFor(st.hints)).replace(/<i>★<\/i>/g, "☆")}</b>${left > 0 ? (st.hints === 0 ? " · a hint costs a star" : " · one more hint costs a star") : ""}`;
+  const n = st.tries.length;
+  $("tries").textContent = n ? `${n} ${n === 1 ? "try" : "tries"}: ${st.tries.slice(-4).join(", ")}` : "";
+}
+function pick(i){
+  if (slots.includes(i)) { slots[slots.indexOf(i)] = null; draw(); return; }   // tap again to take it back
+  const s = slots.indexOf(null); if (s < 0) return;
+  slots[s] = i; $("fb").textContent = ""; draw();
+}
+function useHint(){
+  if (st.hints >= MAX_HINTS || st.solved || st.gaveUp) return;
+  st.hints++; LX.state.set(st);
+  const s = hintOrder()[st.hints - 1], i = P.pairs.indexOf(P.parts[s]);
+  const was = slots.indexOf(i); if (was >= 0) slots[was] = null;   // the hinted pair moves to its slot
+  slots[s] = i; draw();
+}
+function submit(){
+  if (slots.includes(null)) return;
+  const word = slots.map(i => P.pairs[i]).join("");
+  if (word !== P.answer) {
+    $("fb").textContent = `${word} isn't a word`;
+    LX.shake($("slots")); LX.buzz && LX.buzz();
+    st.tries.push(word); LX.state.set(st); resetSlots(); draw(); return;
+  }
+  st.solved = true; LX.state.set(st); done(); finish();
+}
+function resultText(){
+  return { answerLabel: "Today's word", answer: P.answer, note: P.parts.join(" · ") };
+}
+function finish(){
+  LX.finish({
+    solved: st.solved, hints: st.hints, ...resultText(),
+    emoji: st.solved ? `Solved in ${st.tries.length + 1} ${st.tries.length ? "tries" : "try"} · ${st.hints ? "💡".repeat(st.hints) : "no hints"}` : ""
+  });
+}
+function done(){
+  meta();
+  $("main").innerHTML = `
+    <section class="hero center">
+      <div class="label">${st.solved ? "Solved" : "Answer revealed"}</div>
+      <div class="split" style="font-size:44px">${P.parts.join("<i>·</i>")}</div>
+      <div class="label" style="margin-top:10px;color:var(--muted)">${P.pairs.filter(p => !P.parts.includes(p)).join("  ")}</div>
+      <button class="see" onclick="LX.showResult()">See results</button>
+    </section>`;
+}
+document.addEventListener("keydown", e => {
+  if (!st || st.solved || st.gaveUp || e.metaKey || e.ctrlKey || document.querySelector(".lx-scrim")) return;
+  if (e.key === "Enter") submit();
+  else if (e.key === "Backspace") { const lock = new Set(hinted()); for (let s = 2; s >= 0; s--) if (slots[s] != null && !lock.has(s)) { slots[s] = null; break; } draw(); }
+});
+LX.setup({
+  revealLabel: "Reveal word",
+  rules: {
+    goal: "Make a six-letter word from three of the eight letter pairs.",
+    bullets: [
+      "Use each pair as shown: ST stays ST.",
+      "Only one word works each day.",
+      "Try as often as you like.",
+      "A hint puts one of the word's pairs in its place."
+    ],
+    example: 'From <b>PL</b> · OR · <b>AN</b> · KE · <b>ET</b> · SU · BI · MA, make <b>PLANET</b>: PL + AN + ET.'
+  },
+  onGiveUp(){ if (st.solved || st.gaveUp) return; st.gaveUp = true; LX.state.set(st); done(); finish(); },
+  reviewable: true
+});
+P = today();
+st = LX.state.get({ solved: false, gaveUp: false, hints: 0, tries: [] });
+if (st.solved || st.gaveUp) { LX.refreshResult(resultText()); done(); } else play();
+</script>
+</body>
+</html>
