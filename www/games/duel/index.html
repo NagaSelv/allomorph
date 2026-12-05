@@ -131,12 +131,26 @@ function makeDay(num){
   const rand = D.rng(num * 7919 + 17);
   for (let t = 0; t < 400; t++) {
     const a = fours[Math.floor(rand() * fours.length)], b = fives[Math.floor(rand() * fives.length)];
-    const legal = R.legalWords(a, b, lex.words, lex.dict).filter(w => lex.common.has(w));
+    const legal = duelLegal(a, b);
     if (!legal.length) continue;
     const par = Math.max(...legal.map(w => w.length));
     if (par < 6 || par > 7) continue;
     return { a, b, par, best: legal.filter(w => w.length === par) };
   }
+}
+
+/* Duel's rules: in the dictionary, only letters from the two words (each once), at least one from each word.
+   (Lexivorous's extra rule, "can't contain either word whole", was dropped for Duel on 5 Dec: the fixed target
+   length and the both-words rule already stop the add-one-letter shortcut.) rules.js keeps that rule for Lexivorous. */
+function duelCheck(word){
+  const r = R.checkWord(word, P.a, P.b, lex.dict);
+  const reasons = r.reasons.filter(x => x.rule !== "d");
+  return { ok: reasons.length === 0, reasons };
+}
+function duelLegal(a, b){
+  const saveP = P; P = { a, b };
+  const out = []; for (const w of lex.common) if (w.length >= 3 && w.length <= 9 && duelCheck(w).ok) out.push(w);
+  P = saveP; return out;
 }
 
 /* rules.js is shared with the full Lexivorous game and talks about "your word" and "the opponent";
@@ -225,7 +239,7 @@ function submit(){
   const word = picked.map(i => tiles[i].c).join("");
   if (word.length < 3) return;
   const fail = msg => { $("fb").textContent = msg; LX.shake($("built")); st.tries.push(word); LX.state.set(st); picked = []; drawBuilt(); drawHint(); };
-  const check = R.checkWord(word, P.a, P.b, lex.dict);
+  const check = duelCheck(word);
   if (!check.ok) return fail(reason(check.reasons[0]));
   if (word.length < P.par) return fail(`${U(word)} works, but it has ${word.length} letters. Today's target is ${P.par}.`);
   st.word = word; LX.state.set(st);
@@ -275,9 +289,9 @@ LX.setup({
   rules: {
     goal: "Make a word of the target length using letters from today's two words.",
     bullets: [
-      "Use at least one letter from each word. Each letter once.",
-      "Your word can't just contain either word whole (PLANET + S → PLANETS doesn't count).",
-      "Try as often as you like. A hint places one letter of an answer in its slot."
+      "Use at least one letter from each word, each letter once.",
+      "Try as often as you like.",
+      "A hint places one letter of an answer in its slot."
     ],
     example: '<b style="color:var(--you)">COPY</b> + <b style="color:var(--them)">AWARD</b>, target 6 letters → <b>PARODY</b>: P, O and Y from COPY, A, R and D from AWARD.'
   },
