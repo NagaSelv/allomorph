@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Allomorph · Lexivorous</title>
+<title>Allomorph · Duel</title>
 <link rel="stylesheet" href="../../shared/fonts.css">
 <style>
   /* Shared Allomorph tokens (same as Decode, Orbitle, Limina) */
@@ -102,7 +102,7 @@
 </head>
 <body>
 <div class="app">
-  <header><div class="brand">Lexivorous<span>.</span></div></header>
+  <header><div class="brand">Duel<span>.</span></div></header>
   <div class="meta"><div id="mNum"></div><span class="pill" id="mPill"></span></div>
   <main id="main"><div class="center" style="padding:60px 0;color:var(--muted)">Loading…</div></main>
 </div>
@@ -111,9 +111,10 @@
 <script src="rules.js"></script>
 <script src="daily.js"></script>
 <script>
-/* Lexivorous, daily version (5 Dec): two words, one target length, no timer.
+/* Duel (5 Dec): the daily two-word game, based on Lexivorous (the planned full multiplayer game keeps that name).
+   Two words, one target length, no timer.
    Make a word of the target length using letters from both words. Unlimited tries; hints place letters
-   of a valid answer; stars come from hints (shared rule). The fight version is kept for the multiplayer game. */
+   of a valid answer; stars come from hints (shared rule). The fight version is kept for the full Lexivorous game. */
 const R = LexRules, D = LexDaily;
 const $ = id => document.getElementById(id);
 const U = s => s.toUpperCase();
@@ -137,7 +138,7 @@ function makeDay(num){
   }
 }
 
-/* rules.js is shared with the multiplayer game and talks about "your word" and "the opponent";
+/* rules.js is shared with the full Lexivorous game and talks about "your word" and "the opponent";
    here the same checks are worded neutrally. */
 function reason(r){
   if (r.rule === "c") return `Use at least one letter from ${U(P.a)} and one from ${U(P.b)}`;
