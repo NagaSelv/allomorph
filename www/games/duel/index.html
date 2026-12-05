@@ -253,7 +253,10 @@ function finish(){
     solved: !!st.word, hints: st.hints,
     answerLabel: st.word ? "Your word" : "A word that works",
     answer: mine || best[0],
-    note: `${U(P.a)} + ${U(P.b)}${others.length ? ` · other ${P.par}-letter answers: ${others.slice(0, 4).join(", ")}${others.length > 4 ? "…" : ""}` : ""}`,
+    // every other answer is listed (at most 8 in the first year); a one-answer day says so
+    note: `${U(P.a)} + ${U(P.b)}<br>${others.length
+      ? `${st.word ? "Other" : "All"} ${P.par}-letter answers: ${(st.word ? others : best).join(", ")}`
+      : `The only ${P.par}-letter word today`}`,
     emoji: st.word ? `Solved in ${st.tries.length + 1} ${st.tries.length ? "tries" : "try"} · ${st.hints ? "💡".repeat(st.hints) : "no hints"}` : ""
   });
 }
