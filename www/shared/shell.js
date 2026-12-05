@@ -258,6 +258,16 @@
     norm: norm, shake: shake, toast: toast, buzz: buzz, esc: esc, home: home, close: closeSheet
   };
 
+  /* In the iOS/Android app: the keyboard slides over the page (capacitor.config.json: Keyboard resize "none",
+     Android adjustNothing), and here we drop the iOS bar above it and stop the page scrolling to the text box. */
+  try {
+    var KB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Keyboard;
+    if (KB) {
+      KB.setAccessoryBarVisible && KB.setAccessoryBarVisible({ isVisible: false }).catch(function () {});
+      KB.setScroll && KB.setScroll({ isDisabled: true }).catch(function () {});
+    }
+  } catch (e) {}
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();

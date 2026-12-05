@@ -5,5 +5,11 @@
   "backgroundColor": "#F4F0E6",
   "ios": {
     "contentInset": "never"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "none",
+      "resizeOnFullScreen": false
+    }
   }
 }
