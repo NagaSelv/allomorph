@@ -24,3 +24,4 @@ signing/
 # Owner-only review lists (contain answers); never commit
 content/*/review.csv
 content/*/candidates.csv
+content/mirror/blanks*.json
