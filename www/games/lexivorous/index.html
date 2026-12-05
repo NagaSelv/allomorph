@@ -84,6 +84,17 @@
   .next{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
+  .versus .vs.plus{font-size:26px;color:var(--ink);padding-bottom:2px}
+  .goalline{text-align:center;font-size:15px;margin:18px 0 0}
+  .goalline b{font-weight:600}
+  .bc.hinted{color:var(--muted);border-color:var(--muted);font-weight:500}
+  .feedback{min-height:20px;text-align:center;font-size:14px;color:var(--accent);font-weight:500;margin:8px 0 2px}
+  .hintrow{display:flex;justify-content:center;margin-top:12px}
+  .ghost{border:none;background:none;padding:6px 0;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer}
+  .ghost:disabled{opacity:.6;cursor:default}
+  .starsnow{font-size:13px;color:var(--muted);text-align:center}
+  .starsnow b{color:#B08D57;letter-spacing:2px;font-weight:400;font-size:15px}
+  .tries{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 </style>
 <script src="../../shared/config.js"></script>
 <script src="../../shared/shell.js"></script>
@@ -93,110 +104,150 @@
 <div class="app">
   <header><div class="brand">Lexivorous<span>.</span></div></header>
   <div class="meta"><div id="mNum"></div><span class="pill" id="mPill"></span></div>
-  <main id="main"><div class="center" style="padding:60px 0;color:var(--muted)">Setting the table…</div></main>
+  <main id="main"><div class="center" style="padding:60px 0;color:var(--muted)">Loading…</div></main>
 </div>
 
 <script src="words.js"></script>
 <script src="rules.js"></script>
 <script src="daily.js"></script>
 <script>
-/* Lexivorous, daily version: one word, one opponent, one meal.
-   (The six-fight run against an AI is kept for the planned full multiplayer game.) */
+/* Lexivorous, daily version (5 Dec): two words, one target length, no timer.
+   Make a word of the target length using letters from both words. Unlimited tries; hints place letters
+   of a valid answer; stars come from hints (shared rule). The fight version is kept for the multiplayer game. */
 const R = LexRules, D = LexDaily;
 const $ = id => document.getElementById(id);
 const U = s => s.toUpperCase();
-const MIN = 5;                       // a meal must make you longer than your 4-letter word
+const MAX_HINTS = 3;
 
 let lex, P, st;
 
-/* Today's pair: a 4-letter you and a 5-letter opponent whose longest common combined word is 6–7 letters. */
+/* Today's pair: a 4-letter and a 5-letter word whose longest common combined word is 6–7 letters.
+   That length is the target; every common word of that length is a valid answer. */
 function makeDay(num){
   const split = x => x.split ? x.split(" ") : x;
   const fours = split(LEX_OPP[4]), fives = split(LEX_OPP[5]);
   const rand = D.rng(num * 7919 + 17);
   for (let t = 0; t < 400; t++) {
-    const you = fours[Math.floor(rand() * fours.length)], them = fives[Math.floor(rand() * fives.length)];
-    const legal = R.legalWords(you, them, lex.words, lex.dict).filter(w => lex.common.has(w));
+    const a = fours[Math.floor(rand() * fours.length)], b = fives[Math.floor(rand() * fives.length)];
+    const legal = R.legalWords(a, b, lex.words, lex.dict).filter(w => lex.common.has(w));
     if (!legal.length) continue;
     const par = Math.max(...legal.map(w => w.length));
     if (par < 6 || par > 7) continue;
-    return { you, them, par, best: legal.filter(w => w.length === par) };
+    return { a, b, par, best: legal.filter(w => w.length === par) };
   }
 }
 
-/* Stars: 3 a word as long as the target (or longer) · 2 one letter short · 1 any other legal meal · 0 gave up */
-const starsFor = w => !w ? 0 : w.length >= P.par ? 3 : w.length === P.par - 1 ? 2 : 1;
+/* rules.js is shared with the multiplayer game and talks about "your word" and "the opponent";
+   here the same checks are worded neutrally. */
+function reason(r){
+  if (r.rule === "c") return `Use at least one letter from ${U(P.a)} and one from ${U(P.b)}`;
+  if (r.rule === "d") return `It can't contain ${r.msg.includes(U(P.a)) ? U(P.a) : U(P.b)} whole`;
+  return r.msg.replace(" in the pool", " in these two words");
+}
+
+/* Hints: the hint answer is the first of today's target words. Each hint places one of its letters in its slot,
+   in a shuffled order fixed for the day. Up to 3, so at least 3 letters are always the player's. */
+function hintWord(){ return P.best[0]; }
+function hintOrder(){
+  const idx = [...hintWord()].map((_, i) => i); let x = (LX.num * 2654435761) >>> 0;
+  for (let i = idx.length - 1; i > 0; i--) { x = (x * 1664525 + 1013904223) >>> 0; const j = x % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx;
+}
+const shownSlots = () => new Set(hintOrder().slice(0, st.hints));
 
 function meta(){
   $("mNum").textContent = `#${LX.num} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })}`;
-  $("mPill").textContent = st.word ? `${st.word.length} letters` : st.gaveUp ? "Revealed" : `Target ${P.par} letters`;
+  $("mPill").textContent = st.word ? "Solved" : st.gaveUp ? "Revealed" : `Target: ${P.par} letters`;
 }
 
 let picked = [], tiles = [];
 function play(){
   meta();
-  tiles = [...P.you].map(c => ({ c, side: "you" })).concat([...P.them].map(c => ({ c, side: "them" })));
+  tiles = [...P.a].map(c => ({ c, side: "you" })).concat([...P.b].map(c => ({ c, side: "them" })));
   picked = [];
   $("main").innerHTML = `
     <div class="versus">
-      <div class="side"><div class="label">You</div><div class="w you">${U(P.you)}</div></div>
-      <div class="vs">eats</div>
-      <div class="side" style="text-align:right"><div class="label">Today's opponent</div><div class="w them">${U(P.them)}</div></div>
+      <div class="side"><div class="label">First word</div><div class="w you">${U(P.a)}</div></div>
+      <div class="vs plus">+</div>
+      <div class="side" style="text-align:right"><div class="label">Second word</div><div class="w them">${U(P.b)}</div></div>
     </div>
+    <div class="goalline">Make a <b>${P.par}-letter word</b> using letters from both.</div>
     <div class="built" id="built"></div>
     <div class="feedback" id="fb"></div>
     <div class="pool" id="pool"></div>
-    <div class="key"><span><i style="background:var(--you)"></i>your letters</span><span><i style="background:var(--them)"></i>opponent's letters</span></div>
     <div class="controls">
       <button class="btn alt" id="del" aria-label="Delete">⌫</button>
       <button class="btn alt" id="clr">Clear</button>
-      <button class="btn" id="eat">Eat</button>
+      <button class="btn" id="go">Enter</button>
     </div>
-    <div class="next">Longest common word today: ${P.par} letters. Your first legal word is final.</div>`;
+    <div class="hintrow"><button class="ghost" id="hint" type="button"></button></div>
+    <div class="starsnow" id="starsnow"></div>
+    <div class="tries" id="tries"></div>`;
   $("del").onclick = () => { picked.pop(); drawBuilt(); };
   $("clr").onclick = () => { picked = []; drawBuilt(); };
-  $("eat").onclick = submit;
-  drawBuilt();
+  $("go").onclick = submit;
+  $("hint").onclick = useHint;
+  drawBuilt(); drawHint();
 }
 
 function drawBuilt(){
   if (!$("pool")) return;
   $("pool").innerHTML = tiles.map((t, i) => `<button class="tile ${t.side} ${picked.includes(i) ? "used" : ""}" data-i="${i}">${U(t.c)}</button>`).join("");
   $("pool").querySelectorAll(".tile").forEach(b => b.onclick = () => pick(+b.dataset.i));
-  $("built").innerHTML = picked.length
-    ? picked.map(i => `<div class="bc ${tiles[i].side}">${U(tiles[i].c)}</div>`).join("")
-    : Array.from({ length: MIN }, () => `<div class="bc empty"></div>`).join("");
-  $("eat").disabled = picked.length < MIN;
+  // target slots: your letters fill from the left; hinted letters show faintly in their slots until covered
+  const hw = hintWord(), shown = shownSlots(), n = Math.max(P.par, picked.length);
+  $("built").innerHTML = Array.from({ length: n }, (_, k) => {
+    if (k < picked.length) { const t = tiles[picked[k]]; return `<div class="bc ${t.side}">${U(t.c)}</div>`; }
+    return shown.has(k) ? `<div class="bc empty hinted">${U(hw[k])}</div>` : `<div class="bc empty"></div>`;
+  }).join("");
+  $("go").disabled = picked.length < 3;
 }
 function pick(i){ if (!picked.includes(i)) { picked.push(i); $("fb").textContent = ""; drawBuilt(); } }
 
+function drawHint(){
+  const left = MAX_HINTS - st.hints;
+  $("hint").disabled = left <= 0;
+  $("hint").textContent = left <= 0 ? "💡 No more hints" : `💡 Hint: place a letter (${left} left)`;
+  $("starsnow").innerHTML = `Solve now for <b>${LX.starRow(LX.starsFor(st.hints)).replace(/<i>★<\/i>/g, "☆")}</b>${left > 0 ? (st.hints === 0 ? " · a hint costs a star" : st.hints === 1 ? " · one more hint costs a star" : "") : ""}`;
+  const n = st.tries.length;
+  $("tries").textContent = n ? `${n} ${n === 1 ? "try" : "tries"}: ${st.tries.slice(-4).map(U).join(", ")}` : "";
+}
+function useHint(){
+  if (st.hints >= MAX_HINTS || st.word || st.gaveUp) return;
+  st.hints++; LX.state.set(st); drawBuilt(); drawHint();
+}
+
 function submit(){
   const word = picked.map(i => tiles[i].c).join("");
-  if (word.length < MIN) { $("fb").textContent = `At least ${MIN} letters: you have to grow`; LX.shake($("built")); return; }
-  const check = R.checkWord(word, P.you, P.them, lex.dict);
-  if (!check.ok) { $("fb").textContent = check.reasons[0].msg; LX.shake($("built")); return; }
+  if (word.length < 3) return;
+  const fail = msg => { $("fb").textContent = msg; LX.shake($("built")); st.tries.push(word); LX.state.set(st); picked = []; drawBuilt(); drawHint(); };
+  const check = R.checkWord(word, P.a, P.b, lex.dict);
+  if (!check.ok) return fail(reason(check.reasons[0]));
+  if (word.length < P.par) return fail(`${U(word)} works, but it has ${word.length} letters. Today's target is ${P.par}.`);
   st.word = word; LX.state.set(st);
   done(); finish();
 }
 
 function finish(){
-  const best = P.best.map(U);
-  const mine = st.word && P.best.includes(st.word);
+  const best = P.best.map(U), mine = st.word ? U(st.word) : null;
+  const others = best.filter(w => w !== mine);
   LX.finish({
-    stars: starsFor(st.word),
-    answerLabel: st.word ? "You became" : "You could have become",
-    answer: st.word ? U(st.word) : best[0],
-    note: `${U(P.you)} + ${U(P.them)}. Longest common ${best.length > 1 ? "words" : "word"}: ${mine && best.length === 1 ? "yours!" : best.slice(0, 4).join(", ")} (${P.par} letters)`,
-    emoji: st.word ? "🟦".repeat(st.word.length) + "⬜".repeat(Math.max(0, P.par - st.word.length)) : "⬜".repeat(P.par)
+    solved: !!st.word, hints: st.hints,
+    answerLabel: st.word ? "Your word" : "A word that works",
+    answer: mine || best[0],
+    note: `${U(P.a)} + ${U(P.b)}${others.length ? ` · other ${P.par}-letter answers: ${others.slice(0, 4).join(", ")}${others.length > 4 ? "…" : ""}` : ""}`,
+    emoji: st.word ? `Solved in ${st.tries.length + 1} ${st.tries.length ? "tries" : "try"} · ${st.hints ? "💡".repeat(st.hints) : "no hints"}` : ""
   });
 }
 
 function done(){
   meta();
+  const w = st.word || P.best[0];
   $("main").innerHTML = `
     <section class="hero center">
-      <div class="label">${st.word ? `${U(P.you)} ate ${U(P.them)} and became` : "Answer revealed"}</div>
-      <div class="big you" style="font-size:${fit(st.word || P.best[0])}px">${U(st.word || P.best[0])}</div>
+      <div class="label">${U(P.a)} + ${U(P.b)}</div>
+      <div class="big you" style="font-size:${fit(w)}px">${U(w)}</div>
+      <div class="label" style="margin-top:6px">${st.word ? "Solved" : "Answer revealed"}</div>
       <button class="see" onclick="LX.showResult()">See results</button>
     </section>`;
 }
@@ -205,27 +256,26 @@ function fit(w){ return Math.min(52, Math.floor((Math.min(window.innerWidth, 460
 
 // Physical keyboard: a letter takes the first free tile with that letter
 document.addEventListener("keydown", e => {
-  if (!st || st.word || st.gaveUp || e.metaKey || e.ctrlKey) return;
+  if (!st || st.word || st.gaveUp || e.metaKey || e.ctrlKey || document.querySelector(".lx-scrim")) return;
   if (e.key === "Backspace") { picked.pop(); drawBuilt(); }
   else if (e.key === "Enter") submit();
   else if (/^[a-zA-Z]$/.test(e.key)) {
     const c = e.key.toLowerCase();
     const i = tiles.findIndex((t, j) => t.c === c && !picked.includes(j));
-    if (i >= 0) pick(i); else $("fb").textContent = `No ${U(c)} left in the pool`;
+    if (i >= 0) pick(i); else $("fb").textContent = `No ${U(c)} left to use`;
   }
 });
 
 LX.setup({
   revealLabel: "Reveal word",
   rules: {
-    goal: "You are a word. Eat today's opponent by making one longer word from both sets of letters.",
+    goal: "Make a word of the target length using letters from today's two words.",
     bullets: [
-      "Use at least one of your letters and at least one of theirs. Each tile once.",
-      "No sneaking: your word can't just contain either word whole (PLANET + S → PLANETS doesn't count).",
-      "You get one meal. Your first legal word is final."
+      "Use at least one letter from each word. Each letter once.",
+      "Your word can't just contain either word whole (PLANET + S → PLANETS doesn't count).",
+      "Try as often as you like. A hint places one letter of an answer in its slot."
     ],
-    example: '<b style="color:var(--you)">COPY</b> eats <b style="color:var(--them)">AWARD</b> → <b>PARODY</b>: P, O and Y are yours, A, R and D are theirs. Six letters, the longest common word that day.',
-    stars: ["as long as the day's longest common word", "one letter short of it", "any other legal word"]
+    example: '<b style="color:var(--you)">COPY</b> + <b style="color:var(--them)">AWARD</b>, target 6 letters → <b>PARODY</b>: P, O and Y from COPY, A, R and D from AWARD.'
   },
   onGiveUp(){ if (st.word || st.gaveUp) return; st.gaveUp = true; LX.state.set(st); done(); finish(); },
   reviewable: true
@@ -237,7 +287,8 @@ setTimeout(() => {
   const words = split(LEX_WORDS);
   lex = { words, dict: new Set(words), common: LEX_COMMON };
   P = makeDay(LX.num);
-  st = LX.state.get({ word: null, gaveUp: false });
+  st = LX.state.get({ word: null, gaveUp: false, hints: 0, tries: [] });
+  if (st.hints == null) st.hints = 0; if (!st.tries) st.tries = [];
   if (st.word || st.gaveUp) done(); else play();
 }, 20);
 </script>
