@@ -154,7 +154,40 @@ Revered now I live on. O did I do no evil, I wonder, ever? | maybe | long
 Ah, Satan sees Natasha. | cut |
 Nate bit a Tibetan. | cut |
 Stop, Syrian, I start at rats in airy spots. | cut |
-Cain, a maniac. | cut |""".splitlines()]
+Cain, a maniac. | cut |
+Desserts, sis? Stressed! | keep | new, batch 1
+Lived as a devil. | keep | new, batch 1
+Reward a drawer. | keep | new, batch 1
+Rail at a liar. | keep | new, batch 1
+Sad? I'm Midas. | keep | new, batch 1
+Drab as a bard. | keep | new, batch 1
+Avid as a diva. | keep | new, batch 1
+Ten tons? Not net. | keep | new, batch 1
+Name me, man. | keep | new, batch 1
+No, we won. | keep | new, batch 1
+Not a ton. | keep | new, batch 1
+Net a ten! | keep | new, batch 1
+Did I? I did. | keep | new, batch 1
+Snack cans. | keep | new, batch 1
+Gnu dung. | keep | new, batch 1
+Evil is a name of a foeman, as I live. | keep | new, batch 1
+Dog? A god! | keep | new, batch 1
+Spit on no tips. | keep | new, batch 1
+Regal as a lager. | keep | new, batch 1
+Stop on no pots. | keep | new, batch 1
+Step, pets! | maybe | new, batch 1
+Live on, no evil. | maybe | new, batch 1
+Draw a ward. | maybe | new, batch 1
+Doom? A mood. | maybe | new, batch 1
+Pupils? I slip up. | maybe | new, batch 1
+Keep a peek. | maybe | new, batch 1
+Tug at a gut. | maybe | new, batch 1
+Yo, boy! | maybe | new, batch 1
+Diaper? I repaid. | maybe | new, batch 1
+Put up. | maybe | new, batch 1
+Golf? I flog. | maybe | new, batch 1
+Rat's a star. | maybe | new, batch 1
+Spot on? No, tops. | maybe | new, batch 1""".splitlines()]
 
 def letters(s): return re.sub("[^a-z]", "", s.lower())
 rows = []
@@ -176,6 +209,10 @@ for t, st, *note in S:
     if L in seen: continue
     seen.add(L)
     note = note[0] if note else ""
+    for pk in pair_letters.values():
+        c_, m_ = (x.lower() for x in pk.split("/"))
+        ws = re.findall("[a-z]+", t.lower())
+        if c_ in ws and m_ in ws and len(c_) > 3: note = (note + "; " if note else "") + f"uses pair {pk}: space them apart"
     if L in pair_letters:
         note = (note + "; " if note else "") + f"same letters as pair {pair_letters[L]}: count once"
     rows.append(["sentence", t, "", st, note])
