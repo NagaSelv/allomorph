@@ -46,7 +46,7 @@
   .r.win{color:var(--good)} .r.loss{color:var(--accent)}
 
   /* Fight */
-  .versus{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;margin-top:20px}
+  .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px;margin-top:24px}
   .versus .side .label{font-size:11px}
   .versus .w{font-family:var(--serif);font-weight:700;font-size:28px;letter-spacing:.04em;margin-top:2px}
   .versus .vs{font-size:12px;color:var(--muted);padding-bottom:8px}
@@ -59,7 +59,8 @@
   .bc{width:40px;height:50px;border-radius:10px;background:var(--card);border:1.5px solid var(--ink);display:grid;place-items:center;font:700 24px var(--serif)}
   .bc.you{border-color:var(--you)} .bc.them{border-color:var(--them)}
   .bc.empty{border-style:dashed;border-color:var(--line)}
-  .pool{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:6px}
+  .pool{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:6px}
+  .poolrow{display:flex;justify-content:center;gap:7px}
   .tile{width:46px;height:52px;border:none;border-radius:10px;font:700 24px var(--serif);color:#fff;padding:0;transition:opacity .15s, transform .1s}
   .tile:active{transform:scale(.94)}
   .tile.you{background:var(--you)} .tile.them{background:var(--them)}
@@ -84,7 +85,7 @@
   .next{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
-  .versus .vs.plus{font-size:22px;color:var(--muted);padding:0;line-height:1;margin:4px 0}
+  .versus .vs.plus{font-size:26px;color:var(--ink);padding-bottom:2px}
   .goalline{text-align:center;font-size:15px;margin:18px 0 0}
   .goalline b{font-weight:600}
   .bc.hinted{color:var(--muted);border-color:var(--muted);font-weight:500}
@@ -170,7 +171,7 @@ function play(){
     <div class="versus">
       <div class="side"><div class="label">First word</div><div class="w you">${U(P.a)}</div></div>
       <div class="vs plus">+</div>
-      <div class="side"><div class="label">Second word</div><div class="w them">${U(P.b)}</div></div>
+      <div class="side" style="text-align:right"><div class="label">Second word</div><div class="w them">${U(P.b)}</div></div>
     </div>
     <div class="goalline">Make a <b>${P.par}-letter word</b> using letters from both.</div>
     <div class="built" id="built"></div>
@@ -193,7 +194,9 @@ function play(){
 
 function drawBuilt(){
   if (!$("pool")) return;
-  $("pool").innerHTML = tiles.map((t, i) => `<button class="tile ${t.side} ${picked.includes(i) ? "used" : ""}" data-i="${i}">${U(t.c)}</button>`).join("");
+  const tile = i => `<button class="tile ${tiles[i].side} ${picked.includes(i) ? "used" : ""}" data-i="${i}">${U(tiles[i].c)}</button>`;
+  const idx = side => tiles.map((t, i) => t.side === side ? i : -1).filter(i => i >= 0);
+  $("pool").innerHTML = `<div class="poolrow">${idx("you").map(tile).join("")}</div><div class="poolrow">${idx("them").map(tile).join("")}</div>`;
   $("pool").querySelectorAll(".tile").forEach(b => b.onclick = () => pick(+b.dataset.i));
   // target slots: your letters fill from the left; hinted letters show faintly in their slots until covered
   const hw = hintWord(), shown = shownSlots(), n = Math.max(P.par, picked.length);
