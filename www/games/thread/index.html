@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Allomorph · Thread</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<link rel="stylesheet" href="thread.css">
+<script src="../../shared/config.js"></script>
+<script src="../../shared/shell.js"></script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Thread<span>.</span></div>
+  </header>
+  <div class="meta"><span id="mNum"></span><span class="right"><span class="pill" id="mTag" hidden></span><span id="mState"></span></span></div>
+
+  <div id="play"><div class="slots" id="slots"></div><button class="gbtn" id="go">Guess</button></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+
+  <section class="board" aria-label="Order so far">
+    <div class="bh"><span id="bt">Order so far</span><button id="histBtn" class="linkish" hidden></button></div>
+    <div id="fig"><div id="svgw"></div></div>
+    <div class="list" id="list" hidden></div>
+  </section>
+
+  <div class="hintrow"><button class="ghost" id="hint" type="button"></button></div>
+  <div class="starsnow" id="starsnow"></div>
+  <div class="kb" id="kb"></div>
+</div>
+<script src="data.js"></script>
+<script src="thread.js"></script>
+</body>
+</html>

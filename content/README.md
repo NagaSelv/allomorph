@@ -20,3 +20,12 @@ If puzzle #1 falls on a Monday, Sundays are fiendish.
 
 Run: `pip install cmudict wordfreq`, then `cd content/decode && python3 build.py`.
 To change a puzzle by hand, edit `puzzles.js` after the final build. A rebuild overwrites it.
+
+## Thread (`content/thread/`)
+
+- `build.py` reads the owner-only answer lists from the private Limina repo (`thread-game/data`) and writes
+  `www/games/thread/data.js` with the answers packed (XOR + base64), as the web Thread does. This repo is public,
+  so the plain lists never come here.
+- The app's year comes from the far end of the web Thread's weekday and weekend lists, so the app and the website
+  don't share words for years. Weekends (Sat, Sun) use the harder list. Each word carries its 100 simulated runs
+  (the "today's benchmark" line on the results card).

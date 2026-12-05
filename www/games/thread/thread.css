@@ -1,0 +1,80 @@
+/* Thread in the Allomorph look: paper, card and ink tokens, Fraunces for letters, Instrument Sans for the rest.
+   Layout and animation rules follow the web Thread (thread-game/thread.css). */
+:root{
+  --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+  --accent:#D9472B; --good:#2F7D5B; --brass:#B08D57; --brass-soft:#EFE4CF;
+  --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  /* names used by the copied drawing code */
+  --bg:var(--paper); --pan:var(--card); --mut:var(--muted); --grn:var(--good); --pur:var(--brass);
+  --well:#E8E2D4; --edge:#D3CBB8; --out:#DDD7C8; --outt:#A39E92;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D; --accent:#F06A4C; --good:#5BB88D;
+    --brass:#C9A66B; --brass-soft:#3A3122; --well:#2A2925; --edge:#121110; --out:#34322D; --outt:#6E6A61; }
+}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+html,body,button,.kb,.kb *{touch-action:manipulation}
+button{font:inherit;color:inherit}
+.app{max-width:460px;margin:0 auto;padding:0 16px 14px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+.brand span{color:var(--accent)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin:14px 0 12px;font-size:13px;color:var(--muted)}
+.meta .right{display:flex;gap:8px;align-items:center}
+.pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line)}
+
+.slots{display:flex;gap:6px;justify-content:center}
+.slots span{flex:0 1 52px;height:56px;border-radius:12px;background:var(--well);display:grid;place-items:center;font:700 26px var(--serif)}
+.slots span.f{background:var(--card);box-shadow:inset 0 0 0 2px var(--ink)}
+.slots.won span,.slots.rev span{flex-basis:60px;height:64px;font-size:30px;color:#fff;background:var(--good)}
+.slots.rev span{background:var(--muted)}
+.gbtn{display:block;margin:10px auto 0;border:0;background:var(--ink);color:var(--paper);font:600 16px var(--sans);padding:12px 44px;border-radius:14px;cursor:pointer;min-height:46px}
+#play .gbtn[hidden]{display:none}
+.msg{min-height:32px;text-align:center;margin-top:8px}
+.note{font-size:14px;color:var(--muted)}
+.lab{display:inline-block;font:600 13px var(--sans);color:#fff;background:var(--brass);padding:5px 12px;border-radius:20px}
+.lab span{font-weight:400}.lab.w{background:var(--muted)}
+.linkish{border:0;background:none;color:var(--ink);font:600 13px var(--sans);text-decoration:underline;cursor:pointer;padding:4px}
+
+.board{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:8px 0 8px;flex:1;display:flex;flex-direction:column;min-height:220px}
+.board.done{flex:none;min-height:0}.board.done #fig{flex:none;min-height:0}
+.bh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 0;font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bh .linkish{font-size:12.5px;letter-spacing:0;text-transform:none}
+#fig{flex:1;position:relative;min-height:190px}
+#svgw{position:absolute;inset:0;transition:opacity .35s}
+#fig svg{position:absolute;inset:0;width:100%;height:100%}
+.list{padding:4px 14px 12px;font-size:14px}
+.list div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.list b{font-family:var(--serif);letter-spacing:.06em}.list em{font-style:normal;color:var(--muted)}
+
+.hintrow{display:flex;justify-content:center}
+.ghost{border:none;background:none;padding:6px 0;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer}
+.ghost:disabled{opacity:.6;cursor:default}
+.starsnow{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px}
+.starsnow b{color:var(--brass);letter-spacing:2px;font-weight:400;font-size:15px}
+
+.kb{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.kr{display:flex;gap:4px;justify-content:center}
+.kb button{flex:1;max-width:40px;height:52px;border-radius:8px;border:0;background:var(--card);color:var(--ink);font:600 16px var(--sans);box-shadow:0 1px 0 var(--edge), inset 0 0 0 1px var(--line);cursor:pointer;padding:0}
+.kb button.wide{max-width:62px;font-size:13px}
+.kb button.in{background:var(--ink);color:var(--paper);box-shadow:none}
+.kb button.out{background:var(--out);color:var(--outt);box-shadow:none}
+.kb.inert{opacity:.5;pointer-events:none}
+
+.exthread{display:flex;gap:6px;align-items:center;justify-content:center;margin:10px 0 6px;color:var(--muted)}
+.exthread i{font:normal 700 18px var(--serif);color:var(--ink);width:32px;height:32px;border:2px solid var(--ink);border-radius:8px;display:grid;place-items:center}
+
+/* animation layer (from the web Thread) */
+.anim{position:absolute;inset:0;pointer-events:none}
+.at{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:9px;border:2.5px solid var(--ink);background:var(--card);color:var(--ink);display:grid;place-items:center;font:700 20px var(--serif);transition:transform .55s cubic-bezier(.3,.7,.2,1),opacity .35s,background .3s,border-color .3s,color .3s}
+.at.out{border-color:var(--out);color:var(--outt)}.at.ok{border-color:var(--good);background:var(--good);color:#fff}
+.at.pop{animation:pop .45s ease-out}@keyframes pop{0%{box-shadow:0 0 0 0 rgba(47,125,91,.55)}100%{box-shadow:0 0 0 12px rgba(47,125,91,0)}}
+.acap{position:absolute;left:0;right:0;text-align:center;font:600 13px var(--sans);color:var(--muted);opacity:0;transition:opacity .3s}
+.pulse{animation:glow 1.6s ease-out 1}
+@keyframes glow{0%{filter:drop-shadow(0 0 0 var(--brass))}25%{filter:drop-shadow(0 0 7px var(--brass)) drop-shadow(0 0 2px var(--brass))}100%{filter:drop-shadow(0 0 0 transparent)}}
+.cfbox{position:fixed;inset:0;pointer-events:none;z-index:50}.cfbox i{position:absolute;width:8px;height:12px;border-radius:2px;animation:cf 1.5s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes cf{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}100%{transform:translate(calc(var(--dx) - 50%),calc(var(--dy) + 260px)) rotate(var(--r));opacity:0}}
+@media (max-width:360px){.kb button{height:46px}.slots span{height:50px;font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
