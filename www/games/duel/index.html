@@ -46,7 +46,7 @@
   .r.win{color:var(--good)} .r.loss{color:var(--accent)}
 
   /* Fight */
-  .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px;margin-top:24px}
+  .versus{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;margin-top:20px}
   .versus .side .label{font-size:11px}
   .versus .w{font-family:var(--serif);font-weight:700;font-size:28px;letter-spacing:.04em;margin-top:2px}
   .versus .vs{font-size:12px;color:var(--muted);padding-bottom:8px}
@@ -84,7 +84,7 @@
   .next{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   .toast.show{opacity:1}
-  .versus .vs.plus{font-size:26px;color:var(--ink);padding-bottom:2px}
+  .versus .vs.plus{font-size:22px;color:var(--muted);padding:0;line-height:1;margin:4px 0}
   .goalline{text-align:center;font-size:15px;margin:18px 0 0}
   .goalline b{font-weight:600}
   .bc.hinted{color:var(--muted);border-color:var(--muted);font-weight:500}
@@ -170,7 +170,7 @@ function play(){
     <div class="versus">
       <div class="side"><div class="label">First word</div><div class="w you">${U(P.a)}</div></div>
       <div class="vs plus">+</div>
-      <div class="side" style="text-align:right"><div class="label">Second word</div><div class="w them">${U(P.b)}</div></div>
+      <div class="side"><div class="label">Second word</div><div class="w them">${U(P.b)}</div></div>
     </div>
     <div class="goalline">Make a <b>${P.par}-letter word</b> using letters from both.</div>
     <div class="built" id="built"></div>
