@@ -242,6 +242,14 @@
       setTimeout(showResult, r.delay == null ? 1100 : r.delay);
     },
     showResult: showResult, showRules: showRules,
+    /* Refresh the wording of today's saved result (answer, note, titbit), e.g. after a content fix.
+       Stars and the solved state never change. If the results card is open, it is redrawn. */
+    refreshResult: function (r) {
+      if (!result) return;
+      ["answer", "answerLabel", "note", "titbit"].forEach(function (k) { if (r[k] !== undefined) result[k] = r[k]; });
+      var day = load(DAY_KEY, {}); day[id] = result; save(DAY_KEY, day);
+      if (openSheet && document.querySelector(".lx-res")) showResult();
+    },
     /* A standard "done for today" view, for games that don't rebuild their finished board. */
     doneView: function (node) {
       var r = result; if (!r || !node) return;
