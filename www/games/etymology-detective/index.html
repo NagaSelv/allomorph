@@ -33,7 +33,7 @@
   .top{display:flex;justify-content:space-between;align-items:center}
   #main{flex:1;display:flex;flex-direction:column}
 
-  .casehead{font:700 24px var(--serif);margin-top:12px}
+  .casehead{margin-top:10px}
   .casehead small{display:block;font:500 13px var(--sans);color:var(--muted);margin-top:2px;letter-spacing:.02em}
   .clues{margin-top:14px;display:flex;flex-direction:column;gap:8px}
   .clue{padding:11px 13px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
@@ -151,7 +151,7 @@ function caseView(shake){
   $("main").innerHTML = `
     <section class="card">
       <div class="top"><span class="pill">${P.level}</span><span class="label">Case #${LX.num}</span></div>
-      <div class="casehead">The case of the hidden word<small>${n} letters · ${P.pos}</small></div>
+      <div class="casehead"><small>${n} letters · ${P.pos}</small></div>
       <div class="ctx"><b>${P.era}</b><br>${P.route}</div>
       <div class="sense"><div class="k">It first meant</div><div class="v">${P.originalSense}</div></div>
       <div class="clues">${hints.map(([k, v]) => `<div class="clue"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
