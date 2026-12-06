@@ -1,6 +1,7 @@
 """Build Mirror's year list from candidates + blank sets (blanks.py output).
 
 Run blanks.py twice first: MAXANS=1 -> blanks1.json, MAXANS=3 -> blanks3.json (about 10 minutes each).
+Letter bank: the keys are the missing letters (one per twin pair), plus decoys on Hard (1) and Fiendish (2).
 Rule: one answer from Medium up; Easy days may accept up to 3 fills (all accepted, the first is "the" answer).
 Levels follow the weekly pattern; scarce levels are filled first. Items are used once.
 Outputs www/games/mirror/puzzles.js (text and accepted fills packed) and content/mirror/review.csv (owner-only).
@@ -13,56 +14,58 @@ ROOT = "/home/claude/allomorph"
 one = json.load(open("blanks1.json")); three = json.load(open("blanks3.json"))
 rng = random.Random(20261206)
 
-def fills(item, bl, cap=3):
-    """All fills of the blank set whose words are all real, the item's own fill first."""
+def fills(item, bl, decoys="", cap=3):
+    """All fills of the blank set that fit the letter bank and whose words are all real, the item's own fill first."""
+    from collections import Counter
     toks = B.tokens(item); L = "".join(w for w, _, _ in toks); n = len(L)
     groups = sorted({(min(i, n - 1 - i), max(i, n - 1 - i)) for i in bl})
-    gid = {}
-    for g, (i, j) in enumerate(groups): gid[i] = g; gid[j] = g
-    words = []
-    for w, s, _ in toks:
-        idx = range(s, s + len(w))
-        if not any(i in gid for i in idx): continue
-        pat = [(gid.get(i), L[i]) for i in idx]
-        cands = B.matching(len(w), {k: f for k, (g, f) in enumerate(pat) if g is None}) | {w}
-        good = []
-        for c in cands:
-            bind, ok = {}, True
-            for ch, (g, f) in zip(c, pat):
-                if g is None:
-                    if ch != f: ok = False; break
-                elif bind.setdefault(g, ch) != ch: ok = False; break
-            if ok: good.append(bind)
-        words.append(good)
+    bank = Counter(L[i] for i, j in groups) + Counter(decoys)
+    got = []
+    B.count_fills(L, toks, groups, cap=cap + 1, bank=bank, collect=got)
     out = []
-    def rec(k, asg):
-        if len(out) > cap: return
-        if k == len(words):
-            s = list(L)
-            for g, (i, j) in enumerate(groups): s[i] = s[j] = asg[g]
-            out.append("".join(s)); return
-        for b in words[k]:
-            if all(asg.get(g, ch) == ch for g, ch in b.items()): rec(k + 1, {**asg, **b})
-    rec(0, {})
+    for asg in got:
+        s = list(L)
+        for g, (i, j) in enumerate(groups): s[i] = s[j] = asg[g]
+        out.append("".join(s))
     out = sorted(set(out), key=lambda s: s != L)
-    assert out and out[0] == L, item
-    return out
+    assert out and out[0] == L, (item, out)
+    return out, "".join(L[i] for i, j in groups) + decoys
 
 items = []
 for a, b in zip(one, three):
     lv = {k: v for k, v in a["levels"].items() if k != "Easy"}
-    if "Easy" in b["levels"]: lv["Easy"] = b["levels"]["Easy"]
-    elif "Easy" in a["levels"]: lv["Easy"] = a["levels"]["Easy"]
-    if lv: items.append({**a, "levels": lv})
+    dc = {k: a["decoys"][k] for k in lv}
+    if "Easy" in b["levels"]: lv["Easy"] = b["levels"]["Easy"]; dc["Easy"] = b["decoys"]["Easy"]
+    elif "Easy" in a["levels"]: lv["Easy"] = a["levels"]["Easy"]; dc["Easy"] = a["decoys"]["Easy"]
+    if lv: items.append({**a, "levels": lv, "decoys": dc})
 
 PATTERN = ["Easy", "Easy", "Medium", "Medium", "Hard", "Hard", "Fiendish"]
 need = {l: sum(1 for d in range(365) if PATTERN[d % 7] == l) for l in set(PATTERN)}
-pool, used = {}, set()
-for lvl in ["Fiendish", "Hard", "Medium", "Easy"]:
-    cand = [i for i, x in enumerate(items) if lvl in x["levels"] and i not in used]
-    cand.sort(key=lambda i: (items[i]["status"] != "keep", len(items[i]["levels"]), rng.random()))
-    pool[lvl] = cand[:need[lvl]]; used |= set(pool[lvl])
-    rng.shuffle(pool[lvl])
+# Fill as many days as possible: a bipartite matching of items to level slots (augmenting paths),
+# trying strong items before weak ones.
+order = sorted(range(len(items)), key=lambda i: (items[i]["status"] != "keep", rng.random()))
+# When content runs short, spread the shortfall evenly across the levels above Easy (caps in proportion to need).
+above = sum(1 for x in items if any(l in x["levels"] for l in ("Medium", "Hard", "Fiendish")))
+hard_need = need["Medium"] + need["Hard"] + need["Fiendish"]
+cap = dict(need)
+if above < hard_need:
+    for l in ("Medium", "Hard", "Fiendish"): cap[l] = round(need[l] * above / hard_need)
+slots = [(l, k) for l in need for k in range(cap[l])]
+by_level = {l: [si for si, (ll, _) in enumerate(slots) if ll == l] for l in need}
+owner = {}                                     # slot index -> item
+def place(i, seen):
+    for lvl in sorted(items[i]["levels"], key=["Fiendish", "Hard", "Medium", "Easy"].index):   # scarce levels first
+        for si in by_level[lvl]:
+            if si in seen: continue
+            seen.add(si)
+            if si not in owner or place(owner[si], seen):
+                owner[si] = i; return True
+    return False
+for i in order: place(i, set())
+holders = {l: [owner[si] for si in by_level[l] if si in owner] for l in need}
+by_level = by_level
+pool = {l: holders[l][:] for l in need}
+for l in pool: rng.shuffle(pool[l])
 short = {l: need[l] - len(pool[l]) for l in need}
 print("items:", len(items), "| per level got:", {l: len(pool[l]) for l in pool}, "| short:", short)
 
@@ -73,17 +76,18 @@ for d in range(365):
     lvl = PATTERN[d % 7]
     if not pool[lvl]: continue          # shortfall: the day is left out until more content is written
     x = items[pool[lvl].pop()]
-    bl = x["levels"][lvl]; acc = fills(x["item"], set(bl))
+    bl = x["levels"][lvl]; acc, bank = fills(x["item"], set(bl), x["decoys"][lvl])
     if lvl != "Easy": assert len(acc) == 1, (x["item"], acc)
-    days.append({"k": x["type"], "t": pack(x["item"]), "b": bl, "a": [pack(s) for s in acc], "level": lvl})
-    rows.append([len(days), lvl, x["type"], x["item"], len(bl) // 2, " / ".join(acc[1:]), x["status"], x["note"]])
+    bank = "".join(rng.sample(bank.upper(), len(bank)))
+    days.append({"k": x["type"], "t": pack(x["item"]), "b": bl, "a": [pack(s) for s in acc], "bank": pack(bank), "level": lvl})
+    rows.append([len(days), lvl, x["type"], x["item"], len(bl) // 2, bank, " / ".join(acc[1:]), x["status"], x["note"]])
 js = ("// Mirror: one puzzle per day. Generated by content/mirror/build.py.\n"
       "// k = pair | palindrome word | sentence; t = the item (packed); b = blank letter positions (twins together);\n"
-      "// a = accepted fills as letter strings (packed, first = the item); level = weekly difficulty.\n"
+      "// a = accepted fills as letter strings (packed, first = the item); bank = the letter keys, decoys included (packed);\n// level = weekly difficulty.\n"
       f"window.MIRROR_KEY = {json.dumps(KEY)};\n"
       "window.MIRROR_PUZZLES = [\n" + ",\n".join(json.dumps(x) for x in days) + "\n];\n")
 import os; os.makedirs(f"{ROOT}/www/games/mirror", exist_ok=True)
 open(f"{ROOT}/www/games/mirror/puzzles.js", "w").write(js)
 with open("review.csv", "w", newline="") as f:
-    w = csv.writer(f); w.writerow(["no", "level", "type", "item", "blank letters", "also accepted", "status", "note"]); w.writerows(rows)
+    w = csv.writer(f); w.writerow(["no", "level", "type", "item", "blank pairs", "letter bank", "also accepted", "status", "note"]); w.writerows(rows)
 print("days written:", len(days))

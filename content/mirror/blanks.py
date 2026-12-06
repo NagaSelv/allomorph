@@ -30,7 +30,12 @@ def matching(length, fixed):
     for t in sets[1:]: out &= t
     return out
 MAXANS = int(__import__("os").environ.get("MAXANS", "1"))
-LEVELS = {"Easy": (0.2, 0.42), "Medium": (0.42, 0.56), "Hard": (0.56, 0.70), "Fiendish": (0.70, 0.86)}
+# Letter bank (6 Dec): the keys are the missing letters (one per twin pair) plus decoys on harder days, and a fill must
+# fit the bank. Shares hidden stay where they were before the bank (a step up cost ~25 puzzles and made it harder again).
+LEVELS = {"Easy": (0.20, 0.70), "Medium": (0.42, 0.56), "Hard": (0.56, 0.70), "Fiendish": (0.70, 0.86)}
+DECOYS = {"Easy": 0, "Medium": 0, "Hard": 1, "Fiendish": 2}
+MIN_GROUPS = {"Easy": 2, "Medium": 3, "Hard": 3, "Fiendish": 4}
+DECOY_POOL = "EEEAAIIOOUTTNNSSRRLLDDHCMPGBYWFK"
 
 def tokens(item):
     """Words as (letters, start, blankable) over the item's letter string."""
@@ -44,7 +49,7 @@ def tokens(item):
         out.append((w, pos, ok)); pos += len(w)
     return out
 
-def count_fills(L, toks, groups, cap=2):
+def count_fills(L, toks, groups, cap=2, bank=None, collect=None):
     """Count assignments of one letter per twin group so every word touching a blank is in RIVAL (answer's own words allowed)."""
     gid = {}
     for g, (i, j) in enumerate(groups): gid[i] = g; gid[j] = g
@@ -64,15 +69,23 @@ def count_fills(L, toks, groups, cap=2):
             if ok: good.append(bind)
         words.append((good, {g for g, _ in pat if g is not None}))
     # dynamic ordering + forward checking; a node budget treats very open puzzles as not unique (reject)
+    from collections import Counter
     found, nodes = 0, 0
+    def fits(asg):
+        if bank is None: return True
+        use = Counter(asg.values())
+        return all(bank.get(ch, 0) >= k for ch, k in use.items())
     def rec(rest, asg):
         nonlocal found, nodes
         nodes += 1
         if found >= cap or nodes > 20000: return
-        if not rest: found += 1; return
+        if not rest:
+            found += 1
+            if collect is not None: collect.append(dict(asg))
+            return
         live = []
         for good, gs in rest:
-            g2 = [b for b in good if all(asg.get(g, ch) == ch for g, ch in b.items())]
+            g2 = [b for b in good if all(asg.get(g, ch) == ch for g, ch in b.items()) and fits({**asg, **b})]
             if not g2: return
             live.append((g2, gs))
         live.sort(key=lambda x: len(x[0]))
@@ -103,13 +116,16 @@ def try_level(item, lvl, rng, tries=150):
             word_groups = [g for g in groups if s <= g[0] < s + len(w) or s <= g[1] < s + len(w)]
             order = word_groups + [g for g in groups if g not in word_groups]
         for g in order:
-            if hidden / n >= lo: break
+            if hidden / n >= lo and len(chosen) >= MIN_GROUPS[lvl]: break
             chosen.append(g); hidden += 2
         frac = hidden / n
-        if not (lo <= frac <= hi) or hidden >= n: continue
-        k = count_fills(L, toks, chosen, cap=MAXANS + 1)
+        if not (lo <= frac <= hi) or hidden >= n or len(chosen) < MIN_GROUPS[lvl]: continue
+        from collections import Counter
+        decoys = "".join(rng.choice(DECOY_POOL) for _ in range(DECOYS[lvl]))
+        bank = Counter(L[i] for i, j in chosen) + Counter(decoys)
+        k = count_fills(L, toks, chosen, cap=MAXANS + 1, bank=bank)
         if 1 <= k <= MAXANS:
-            return sorted(i for g in chosen for i in g), round(frac, 2), k
+            return sorted(i for g in chosen for i in g), round(frac, 2), k, decoys
     return None
 
 if __name__ == "__main__":
@@ -125,7 +141,7 @@ if __name__ == "__main__":
         res.append((r, item, feas))
     import json
     json.dump([{"type": r["type"], "status": r["status"], "item": item, "note": r["note"],
-                "levels": {k: v[0] for k, v in f.items()}, "answers": {k: v[2] for k, v in f.items()}} for r, item, f in res],
+                "levels": {k: v[0] for k, v in f.items()}, "answers": {k: v[2] for k, v in f.items()}, "decoys": {k: v[3] for k, v in f.items()}} for r, item, f in res],
               open("/home/claude/allomorph/content/mirror/blanks.json", "w"))
     from collections import Counter
     for t in ["pair", "palindrome word", "sentence"]:
