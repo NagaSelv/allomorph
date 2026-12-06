@@ -26,6 +26,7 @@ PATTERN = ["Easy", "Easy", "Medium", "Medium", "Hard", "Hard", "Hard"]
 days = []
 for d in range(365):
     lvl = PATTERN[d % 7]
+    if not pools[lvl]: lvl = max(pools, key=lambda l: len(pools[l]))
     if pools[lvl]: days.append(pools[lvl].pop())
     elif all(not p for p in pools.values()): break
 KEY = [0x51, 0xe2, 0x07, 0x9c, 0x3d, 0xa8, 0x66]
