@@ -1,4 +1,4 @@
-"""Owner-only review page for Etymology Detective: each day as players see it (free context and original sense),
+"""Owner-only review page for Etymon: each day as players see it (free context and original sense),
 hints and answer behind taps, flags kept per word. Writes /home/claude/review/etymology-review.html (not in git)."""
 import json, csv, os
 ROOT = "/home/claude/allomorph"

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Etymology Detective: case review</title>
+<title>Etymon: case review</title>
 <style>
   :root{--paper:#F4F0E6;--card:#FBF9F3;--ink:#1C1B18;--muted:#77736A;--line:#DDD7C8;--accent:#D9472B;--good:#2F7D5B;--brass:#B08D57;--brass-soft:#EFE4CF;--serif:Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   @media (prefers-color-scheme:dark){:root{--paper:#161513;--card:#1F1E1B;--ink:#EEEAE0;--muted:#9A958A;--line:#34322D;--accent:#F06A4C;--good:#5BB88D;--brass:#C9A66B;--brass-soft:#3A3122}}
@@ -43,7 +43,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Etymology Detective<span>.</span> case review</h1>
+  <h1>Etymon<span>.</span> case review</h1>
   <div class="sub">Each case as players see it: length, part of speech, era and route, and what the word first meant (all free). Tap a hint to open it (each costs a star in the game), "Answer" to check, "Flag" to mark a case to fix or drop. "Copy flagged" gives a list to paste into the chat.</div>
   <div class="bar">
     <select id="fLevel"><option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
@@ -93,7 +93,7 @@ grid.addEventListener("click", e => {
 for (const el of [fLevel, fBatch, fFlag, fAll]) el.addEventListener("input", render);
 copy.onclick = async () => {
   const lines = DATA.filter(d => flags[d.word]).map(d => `#${d.n} ${d.word} (${d.level})`);
-  const txt = lines.length ? "Etymology Detective: fix or drop these cases\n" + lines.join("\n") : "";
+  const txt = lines.length ? "Etymon: fix or drop these cases\n" + lines.join("\n") : "";
   try { await navigator.clipboard.writeText(txt); copy.textContent = "Copied"; }
   catch (e) { ta.style.display = "block"; ta.value = txt; ta.select(); copy.textContent = "Select and copy"; }
   setTimeout(() => copy.textContent = "Copy flagged", 1800);
