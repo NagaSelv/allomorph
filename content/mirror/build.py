@@ -19,7 +19,7 @@ def fills(item, bl, decoys="", cap=3):
     from collections import Counter
     toks = B.tokens(item); L = "".join(w for w, _, _ in toks); n = len(L)
     groups = sorted({(min(i, n - 1 - i), max(i, n - 1 - i)) for i in bl})
-    bank = Counter(L[i] for i, j in groups) + Counter(decoys)
+    bank = {L[i] for i, j in groups} | set(decoys)
     got = []
     B.count_fills(L, toks, groups, cap=cap + 1, bank=bank, collect=got)
     out = []
@@ -29,7 +29,7 @@ def fills(item, bl, decoys="", cap=3):
         out.append("".join(s))
     out = sorted(set(out), key=lambda s: s != L)
     assert out and out[0] == L, (item, out)
-    return out, "".join(L[i] for i, j in groups) + decoys
+    return out, "".join(sorted(bank))
 
 items = []
 for a, b in zip(one, three):

@@ -90,7 +90,7 @@
    with their mirror twin (letter i and letter n-1-i), so each missing letter appears twice and one key fills both.
    Content (content/mirror/build.py) guarantees one fair answer from Medium up; Easy days may accept up to 3 fills.
    Hints fill one twin pair (shuffled order fixed per day), up to 3 and never the last one. Unlimited tries.
-   Letter bank (6 Dec): the keys are the missing letters, one per twin pair, plus tempting decoys (Easy 2, Medium 2,
+   Letter bank (6 Dec): one reusable key per distinct missing letter, plus tempting decoys (Easy 2, Medium 2,
    Hard 3, Fiendish 3).
    Preview: ?level=Hard (or Easy/Medium/Fiendish), optionally &type=pair|word|sentence, opens the next puzzle of that
    level, in memory only. */
@@ -153,13 +153,6 @@ function wordOk(w){
   for (let i = w.start; i < w.start + w.len; i++) { if (P.blanks.has(i)) { has = true; if (!st.fill[P.gid[i]]) return false; } s += letterAt(i); }
   return has && DICT.has(s.toLowerCase());
 }
-/* which bank tiles are in use: one tile per filled pair, matched by letter */
-function tilesUsed(){
-  const used = new Set();
-  for (const g of P.groups.keys()) { const ch = st.fill[g]; if (!ch) continue;
-    const t = P.bank.findIndex((c, k) => c === ch && !used.has(k)); if (t >= 0) used.add(t); }
-  return used;
-}
 function boardHTML(){
   const h = hintedSet();
   const wordHTML = w => `<div class="word ${wordOk(w) ? "ok" : ""}">${Array.from({ length: w.len }, (_, k) => {
@@ -195,9 +188,9 @@ function draw(){
   $("board").querySelectorAll("button.cell").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); sel = +b.dataset.g; draw(); }));
   const full = P.groups.every((_, g) => st.fill[g]);
   $("go").disabled = !full;
-  const used = tilesUsed();
-  $("bank").innerHTML = P.bank.map((c, k) => `<button class="tile ${used.has(k) ? "used" : ""}" data-k="${c}" ${used.has(k) ? "disabled" : ""}>${c}</button>`).join("");
-  $("bank").querySelectorAll(".tile").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); if (!b.disabled) key(b.dataset.k); }));
+  // one tile per distinct letter; tiles can be used again and again (6 Dec)
+  $("bank").innerHTML = P.bank.map(c => `<button class="tile" data-k="${c}">${c}</button>`).join("");
+  $("bank").querySelectorAll(".tile").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); key(b.dataset.k); }));
   const left = maxHints() - st.hints;
   $("hint").disabled = left <= 0;
   $("hint").textContent = left <= 0 ? "💡 No more hints" : `💡 Hint: fill a letter (${left} left)`;
@@ -219,9 +212,7 @@ function key(k){
   if (!/^[A-Z]$/.test(k)) return;
   if (sel == null || h.has(sel)) sel = nextEmpty(-1);
   if (sel == null) return;
-  const old = st.fill[sel]; delete st.fill[sel];
-  const used = tilesUsed();
-  if (!P.bank.some((c, t) => c === k && !used.has(t))) { if (old) st.fill[sel] = old; return; }
+  if (!P.bank.includes(k)) return;
   st.fill[sel] = k; $("fb").textContent = "";
   const nx = nextEmpty(sel); sel = nx == null ? sel : nx;
   LX.state.set(st); draw();
@@ -287,7 +278,7 @@ LX.setup({
     bullets: [
       "Each puzzle is a mirror: a word and the word it spells backwards, or a word or sentence that reads the same both ways.",
       "So every missing letter appears twice. Tap a letter once and its twin fills too.",
-      "The keys are the missing letters plus a few extras that don't belong. A green line under a word means it's a real word."
+      "The keys hold the letters you need, plus a few that don't belong. A letter can be used more than once. A green line under a word means it's a real word."
     ],
     example: '<b>D_A_S</b> ⇄ <b>S_A_D</b> → DRAWS ⇄ SWARD'
   },

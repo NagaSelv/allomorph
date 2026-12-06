@@ -88,13 +88,14 @@ function card(d){
     return `<div class="cell ${showAns ? "ans" : ""}">${showAns ? letters[i] : ""}</div>`; }).join("")}</div>`;
   const board = d.kind === "pair" ? `<div class="pairbox">${wordHTML(words[0])}<div class="swap">⇅</div>${wordHTML(words[1])}</div>` : words.map(wordHTML).join("");
   const hidden = d.b.length, pct = Math.round(100 * hidden / n);
+  const need = new Set(d.b.map(i => letters[i])), decoys = [...d.bank].filter(ch => !need.has(ch)).length;
   const alts = d.acc.slice(1).map(a => shownText(d, a));
   return `<div class="card ${flags[d.text] ? "flag" : ""}" data-n="${d.n}">
     <div class="top"><span class="no">#${d.n}</span><span class="pill lv-${d.level}">${d.level}</span><span>${KIND[d.kind]}</span>
       ${d.status === "maybe" ? '<span class="pill maybe">maybe</span>' : ""}</div>
     <div class="board" style="--c:${c}px">${board}</div>
     <div class="bank">${[...d.bank].map(ch => `<div class="tile">${ch}</div>`).join("")}</div>
-    <div class="meta">${hidden / 2} missing letters · ${pct}% hidden${d.bank.length > hidden / 2 ? ` · ${d.bank.length - hidden / 2} decoy${d.bank.length - hidden / 2 > 1 ? "s" : ""}` : ""}</div>
+    <div class="meta">${hidden / 2} missing letters (${need.size} different) · ${pct}% hidden · ${decoys} decoy${decoys === 1 ? "" : "s"} · letters can repeat</div>
     ${showAns && alts.length ? `<div class="alt">Also accepted: ${esc(alts.join(" · "))}</div>` : ""}
     ${d.note ? `<div class="note">${esc(d.note)}</div>` : ""}
     <div class="row"><button data-a="ans" class="${showAns ? "on" : ""}">${showAns ? "Hide answer" : "Answer"}</button><button data-a="flag" class="${flags[d.text] ? "on" : ""}">${flags[d.text] ? "Flagged" : "Flag"}</button></div>

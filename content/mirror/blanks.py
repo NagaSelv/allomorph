@@ -75,9 +75,9 @@ def count_fills(L, toks, groups, cap=2, bank=None, collect=None):
     from collections import Counter
     found, nodes = 0, 0
     def fits(asg):
+        # The bank is a set of distinct letters and tiles can be reused (6 Dec), so a fill only has to use bank letters.
         if bank is None: return True
-        use = Counter(asg.values())
-        return all(bank.get(ch, 0) >= k for ch, k in use.items())
+        return all(ch in bank for ch in asg.values())
     def rec(rest, asg):
         nonlocal found, nodes
         nodes += 1
@@ -113,14 +113,13 @@ def tempting(L, toks, chosen, k, rng):
             for i in idx:
                 ch = c[i - s]
                 if ch != L[i]: pull[ch] += 1
-    answer = Counter(L[i] for i, j in chosen)
-    pool = [ch for ch, _ in pull.most_common(8)]
+    answer = {L[i] for i, j in chosen}
+    pool = [ch for ch, _ in pull.most_common(10) if ch not in answer]
     rng.shuffle(pool)
-    out = []
-    for ch in pool:
-        if len(out) == k: break
-        out.append(ch)
-    while len(out) < k: out.append(rng.choice(DECOY_POOL))
+    out = pool[:k]
+    spare = [c for c in dict.fromkeys(DECOY_POOL) if c not in answer and c not in out]
+    rng.shuffle(spare)
+    while len(out) < k: out.append(spare.pop())
     return "".join(out)
 
 def try_level(item, lvl, rng, tries=150):
@@ -149,7 +148,7 @@ def try_level(item, lvl, rng, tries=150):
         if not (lo <= frac <= hi) or hidden >= n or len(chosen) < MIN_GROUPS[lvl]: continue
         from collections import Counter
         decoys = tempting(L, toks, chosen, DECOYS[lvl], rng)
-        bank = Counter(L[i] for i, j in chosen) + Counter(decoys)
+        bank = {L[i] for i, j in chosen} | set(decoys)
         k = count_fills(L, toks, chosen, cap=MAXANS + 1, bank=bank)
         if 1 <= k <= MAXANS:
             return sorted(i for g in chosen for i in g), round(frac, 2), k, decoys
