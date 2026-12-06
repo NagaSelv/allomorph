@@ -26,3 +26,4 @@ content/*/review.csv
 content/*/candidates.csv
 content/mirror/blanks*.json
 content/*/__pycache__/
+content/etymology/cases.json

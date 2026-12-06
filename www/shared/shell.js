@@ -37,7 +37,7 @@
   /* Preview links (?preview or a game's own test params such as ?level=Hard) play in memory only,
      so trying a puzzle never touches today's saved state or results. */
   var Q = new URLSearchParams(location.search);
-  var PREVIEW = Q.has("preview") || Q.has("level");
+  var PREVIEW = Q.has("preview") || Q.has("level") || Q.has("case");
   var MEM = {};
   function load(k, d) {
     if (PREVIEW) return k in MEM ? JSON.parse(MEM[k]) : d;
