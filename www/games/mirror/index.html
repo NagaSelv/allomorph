@@ -240,8 +240,12 @@ function submit(){
     $("fb").textContent = "Not quite. At least one word isn't right.";
     LX.shake($("board")); LX.state.set(st); draw(); return;
   }
-  st.solved = true; st.found = got; LX.state.set(st); done(); finish();
+  st.solved = true; st.found = got; seal(); LX.state.set(st); done(); finish();
 }
+/* A finished puzzle keeps what it looked like, tied to its own text. If the year list is rebuilt
+   (during development) and today's puzzle changes, the saved finish still shows what was solved. */
+function seal(){ st.key = P.text; st.shown = shown(st.found || P.accepted[0]); }
+function stale(){ return (st.key && st.key !== P.text) || (st.found && st.found.length !== P.n); }
 function shown(fill){
   // the item with a given letter string (keeps the original punctuation and spacing)
   let k = 0; const s = P.text.replace(/[A-Za-z]/g, () => fill[k++]);
@@ -259,12 +263,13 @@ function finish(){
 }
 function done(){
   meta();
-  const a = shown(st.found || P.accepted[0]).replace("⇄", '<span class="sw">⇄</span>');
+  const saved = stale() ? (st.shown || (LX.result && LX.result.answer) || "") : shown(st.found || P.accepted[0]);
+  const a = LX.esc(saved).replace("⇄", '<span class="sw">⇄</span>');
   $("main").innerHTML = `
     <section class="hero center">
       <div class="label">${st.solved ? "Solved" : "Answer revealed"}</div>
       <div class="big">${a}</div>
-      <div class="label" style="margin-top:10px;color:var(--muted)">${KIND[P.kind]}</div>
+      <div class="label" style="margin-top:10px;color:var(--muted)">${stale() ? "" : KIND[P.kind]}</div>
       <button class="see" onclick="LX.showResult()">See results</button>
     </section>`;
 }
@@ -285,12 +290,12 @@ LX.setup({
     ],
     example: '<b>D_A_S</b> ⇄ <b>S_A_D</b> → DRAWS ⇄ SWARD'
   },
-  onGiveUp(){ if (st.solved || st.gaveUp) return; st.gaveUp = true; LX.state.set(st); done(); finish(); },
+  onGiveUp(){ if (st.solved || st.gaveUp) return; st.gaveUp = true; seal(); LX.state.set(st); done(); finish(); },
   reviewable: true
 });
 P = today();
 st = LX.state.get({ fill: {}, hints: 0, tries: 0, solved: false, gaveUp: false });
-if (st.solved || st.gaveUp) { LX.refreshResult(resultText()); done(); } else play();
+if (st.solved || st.gaveUp) { if (!stale()) { seal(); LX.state.set(st); LX.refreshResult(resultText()); } done(); } else play();
 </script>
 </body>
 </html>
