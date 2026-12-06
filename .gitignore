@@ -25,3 +25,4 @@ signing/
 content/*/review.csv
 content/*/candidates.csv
 content/mirror/blanks*.json
+content/*/__pycache__/

@@ -34,8 +34,16 @@
   var id = (location.pathname.match(/games\/([^/]+)\//) || [])[1] || "";
   var DAY_KEY = "lx-day-" + DAY;
 
-  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
-  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  /* Preview links (?preview or a game's own test params such as ?level=Hard) play in memory only,
+     so trying a puzzle never touches today's saved state or results. */
+  var Q = new URLSearchParams(location.search);
+  var PREVIEW = Q.has("preview") || Q.has("level");
+  var MEM = {};
+  function load(k, d) {
+    if (PREVIEW) return k in MEM ? JSON.parse(MEM[k]) : d;
+    try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; }
+  }
+  function save(k, v) { if (PREVIEW) { MEM[k] = JSON.stringify(v); return; } try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   var cfg = { rules: null, onGiveUp: null, reviewable: false, revealLabel: "Reveal answer" };
   var name = "";
@@ -226,7 +234,7 @@
 
   /* ---------- public API ---------- */
   window.LX = {
-    day: DAY, num: NUM, game: id,
+    day: DAY, num: NUM, game: id, preview: PREVIEW,
     get result() { return result; },
     starsFor: starsFor, starRow: starRow,
     pick: function (list) { return list[((NUM - 1) % list.length + list.length) % list.length]; },

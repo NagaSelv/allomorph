@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Allomorph · Mirror</title>
+<link rel="stylesheet" href="../../shared/fonts.css">
+<style>
+  /* Shared Allomorph tokens (same as Decode, Orbitle, Limina) */
+  :root{
+    --paper:#F4F0E6; --card:#FBF9F3; --ink:#1C1B18; --muted:#77736A; --line:#DDD7C8;
+    --accent:#D9472B; --good:#2F7D5B; --you:#2D5DA8; --them:#D9472B;
+    --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161513; --card:#1F1E1B; --ink:#EEEAE0; --muted:#9A958A; --line:#34322D;
+      --accent:#F06A4C; --good:#5BB88D; --you:#7FA6E8; --them:#F06A4C; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:460px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 20px 32px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:-.01em}
+  .brand span{color:var(--accent)}
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;color:var(--muted)}
+  .pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line)}
+  .label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .center{text-align:center}
+  .big{font-family:var(--serif);font-weight:700;font-size:52px;letter-spacing:.04em;line-height:1.05;margin-top:6px}
+  .you{color:var(--you)} .them{color:var(--them)}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--ink);color:var(--paper);padding:0 20px;font-weight:600;font-size:15px;width:100%}
+  .btn:disabled{opacity:.35;cursor:default}
+  .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line);width:auto}
+  .feedback{min-height:20px;text-align:center;font-size:14px;margin:10px 0;color:var(--accent);font-weight:500}
+
+  
+  .kind{text-align:center;font-size:13px;color:var(--muted);margin-top:22px;letter-spacing:.02em}
+  .board{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px calc(var(--c) * .8);margin:14px 0 0;min-height:120px;align-content:center}
+  .word{display:flex;gap:3px}
+  .cell{width:var(--c);height:calc(var(--c) * 1.2);border-radius:7px;display:grid;place-items:center;font:700 calc(var(--c) * .58) var(--serif);background:var(--card);border:1.5px solid var(--line);color:var(--ink);padding:0}
+  .cell.shown{border-color:transparent;background:transparent}
+  .cell.blank{border-style:dashed;cursor:pointer}
+  .cell.filled{border-style:solid;border-color:var(--ink)}
+  .cell.sel{border:2px solid var(--lx-brass);background:color-mix(in srgb,var(--lx-brass) 16%,var(--card))}
+  .cell.hinted{border:1.5px solid var(--good);color:var(--good);cursor:default}
+  .swap{font:400 24px var(--serif);color:var(--lx-brass);flex-basis:100%;text-align:center;line-height:1}
+  .pairbox{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .feedback{min-height:20px;text-align:center;font-size:14px;color:var(--accent);font-weight:500;margin:12px 0 4px}
+  .kb{margin-top:6px;display:flex;flex-direction:column;gap:6px}
+  .kb .row{display:flex;gap:5px;justify-content:center}
+  .kb button{flex:1;max-width:36px;height:46px;border:none;border-radius:7px;background:var(--line);color:var(--ink);font:600 16px var(--sans);padding:0}
+  .kb button.wide{max-width:64px;flex:1.6;font-size:13px}
+  .kb button.go{background:var(--ink);color:var(--paper)}
+  .kb button:disabled{opacity:.45}
+  .hintrow{display:flex;justify-content:center;margin-top:12px}
+  .ghost{border:none;background:none;padding:6px 0;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer}
+  .ghost:disabled{opacity:.6;cursor:default}
+  .starsnow{font-size:13px;color:var(--muted);text-align:center}
+  .starsnow b{color:#B08D57;letter-spacing:2px;font-weight:400;font-size:15px}
+  .tries{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  .hero{padding:30px 0 10px}
+  .big{font:700 30px var(--serif);line-height:1.25;margin-top:8px}
+  .big .sw{color:var(--lx-brass);font-weight:400;margin:0 6px}
+  .see{display:block;margin:18px auto 0;border:1.5px solid var(--line);background:none;border-radius:99px;padding:10px 20px;font:600 14px var(--sans);color:var(--ink);cursor:pointer}
+  .previewbar{font-size:12px;text-align:center;color:var(--muted);margin-top:6px}
+</style>
+<script src="../../shared/config.js"></script>
+<script src="../../shared/shell.js"></script>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand">Mirror<span>.</span></div></header>
+  <div class="meta"><div id="mNum"></div><span class="pill" id="mPill"></span></div>
+  <main id="main"><div class="center" style="padding:60px 0;color:var(--muted)">Loading…</div></main>
+</div>
+<script src="puzzles.js"></script>
+<script>
+/* Mirror (6 Dec 2026, replaces Mirror Words): fill the missing letters of a mirror. A mirror is a word pair that
+   spells each other backwards (DRAWS ⇄ SWARD), a palindrome word, or a palindrome sentence. Blanks always come
+   with their mirror twin (letter i and letter n-1-i), so each missing letter appears twice and one key fills both.
+   Content (content/mirror/build.py) guarantees one fair answer from Medium up; Easy days may accept up to 3 fills.
+   Hints fill one twin pair (shuffled order fixed per day), up to 3 and never the last one. Unlimited tries.
+   Preview: ?level=Hard (or Easy/Medium/Fiendish), optionally &type=pair|word|sentence, opens the next puzzle of that
+   level, in memory only. */
+const $ = id => document.getElementById(id);
+const K = window.MIRROR_KEY;
+const unpack = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ K[i % K.length]; return new TextDecoder().decode(u); };
+const KIND = { "pair": "A word and the word it spells backwards", "palindrome word": "A word that reads the same both ways", "sentence": "A sentence that reads the same both ways" };
+const PILL = { "pair": "Word pair", "palindrome word": "Palindrome", "sentence": "Sentence" };
+let P, st, sel = null;
+
+function choose(){
+  const list = window.MIRROR_PUZZLES, u = new URLSearchParams(location.search), q = u.get("level"), t = u.get("type");
+  if (!q) return { d: LX.pick(list), no: LX.num };
+  const kinds = { pair: "pair", word: "palindrome word", sentence: "sentence" };
+  const start = ((LX.num - 1) % list.length + list.length) % list.length;
+  for (let k = 0; k < list.length; k++) { const i = (start + k) % list.length; if (list[i].level.toLowerCase() === q.toLowerCase() && (!t || list[i].k === kinds[t])) return { d: list[i], no: i + 1, preview: true }; }
+  return { d: LX.pick(list), no: LX.num, preview: true };
+}
+function today(){
+  const { d, no, preview } = choose();
+  const text = unpack(d.t);
+  // letters in reading order, with word boundaries; names keep their capital, the rest show in capitals anyway
+  const words = [], letters = [];
+  for (const m of text.matchAll(/[A-Za-z][A-Za-z'.]*/g)) {
+    const w = m[0].replace(/[^A-Za-z]/g, ""); if (!w) continue;
+    words.push({ start: letters.length, len: w.length, raw: m[0] }); for (const ch of w) letters.push(ch.toUpperCase());
+  }
+  const n = letters.length, blanks = new Set(d.b);
+  const groups = []; const gid = {};
+  for (const i of [...blanks].sort((a, b) => a - b)) { if (i in gid) continue; const j = n - 1 - i; gid[i] = gid[j] = groups.length; groups.push([i, j]); }
+  return { kind: d.k, level: d.level, text, words, letters, n, blanks, groups, gid,
+           accepted: d.a.map(s => unpack(s).toUpperCase()), no, preview };
+}
+function hintOrder(){
+  const idx = P.groups.map((_, g) => g); let x = (P.no * 2654435761) >>> 0;
+  for (let i = idx.length - 1; i > 0; i--) { x = (x * 1664525 + 1013904223) >>> 0; const j = x % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx;
+}
+const maxHints = () => Math.min(3, P.groups.length - 1);
+const hintedSet = () => new Set(hintOrder().slice(0, st.hints));
+const letterAt = i => P.blanks.has(i) ? (st.fill[P.gid[i]] || "") : P.letters[i];
+const nextEmpty = from => { const h = hintedSet(); for (let k = 1; k <= P.groups.length; k++) { const g = ((from ?? -1) + k) % P.groups.length; if (!st.fill[g] && !h.has(g)) return g; } return null; };
+
+function meta(){
+  $("mNum").textContent = `#${P.no} · ${new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" })} · ${P.level}`;
+  $("mPill").textContent = st.solved ? "Solved" : st.gaveUp ? "Revealed" : PILL[P.kind];
+}
+function cellSize(){
+  const longest = Math.max(...P.words.map(w => w.len));
+  const c = P.n <= 12 ? 40 : P.n <= 22 ? 34 : P.n <= 34 ? 29 : 25;
+  return Math.min(c, Math.floor(330 / longest) - 3);
+}
+function boardHTML(){
+  const h = hintedSet();
+  const wordHTML = w => `<div class="word">${Array.from({ length: w.len }, (_, k) => {
+    const i = w.start + k;
+    if (!P.blanks.has(i)) return `<div class="cell shown">${P.letters[i]}</div>`;
+    const g = P.gid[i], v = st.fill[g] || "";
+    if (h.has(g)) return `<div class="cell hinted">${v}</div>`;
+    return `<button class="cell blank ${v ? "filled" : ""} ${sel === g ? "sel" : ""}" data-g="${g}" aria-label="Missing letter">${v}</button>`;
+  }).join("")}</div>`;
+  if (P.kind === "pair") return `<div class="pairbox">${wordHTML(P.words[0])}<div class="swap">⇅</div>${wordHTML(P.words[1])}</div>`;
+  return P.words.map(wordHTML).join("");
+}
+function play(){
+  meta();
+  $("main").innerHTML = `
+    ${P.preview ? `<div class="previewbar">Preview: a ${P.level} puzzle (not saved)</div>` : ""}
+    <div class="kind">${KIND[P.kind]}</div>
+    <div class="board" id="board" style="--c:${cellSize()}px"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="kb" id="kb"></div>
+    <div class="hintrow"><button class="ghost" id="hint" type="button"></button></div>
+    <div class="starsnow" id="starsnow"></div>
+    <div class="tries" id="tries"></div>`;
+  const rows = ["QWERTYUIOP", "ASDFGHJKL", "+ZXCVBNM-"];
+  $("kb").innerHTML = rows.map(r => `<div class="row">${[...r].map(ch => ch === "+" ? `<button class="wide go" data-k="Enter">Enter</button>` : ch === "-" ? `<button class="wide" data-k="Backspace" aria-label="Delete">⌫</button>` : `<button data-k="${ch}">${ch}</button>`).join("")}</div>`).join("");
+  $("kb").querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); key(b.dataset.k); }));
+  $("hint").onclick = useHint;
+  if (sel == null) sel = nextEmpty(-1);
+  draw();
+}
+function draw(){
+  $("board").innerHTML = boardHTML();
+  $("board").querySelectorAll("button.cell").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); sel = +b.dataset.g; draw(); }));
+  const full = P.groups.every((_, g) => st.fill[g]);
+  $("kb").querySelector('[data-k="Enter"]').disabled = !full;
+  const left = maxHints() - st.hints;
+  $("hint").disabled = left <= 0;
+  $("hint").textContent = left <= 0 ? "💡 No more hints" : `💡 Hint: fill a letter (${left} left)`;
+  $("starsnow").innerHTML = `Solve now for <b>${LX.starRow(LX.starsFor(st.hints)).replace(/<i>★<\/i>/g, "☆")}</b>${left > 0 ? (st.hints === 0 ? " · a hint costs a star" : " · one more hint costs a star") : ""}`;
+  const t = st.tries; $("tries").textContent = t ? `${t} ${t === 1 ? "try" : "tries"}` : "";
+}
+function key(k){
+  if (st.solved || st.gaveUp) return;
+  if (k === "Enter") return submit();
+  const h = hintedSet();
+  if (k === "Backspace") {
+    if (sel != null && st.fill[sel] && !h.has(sel)) delete st.fill[sel];
+    else { // step back to the previous filled blank
+      const order = P.groups.map((_, g) => g).filter(g => !h.has(g));
+      const at = order.indexOf(sel); for (let k2 = at - 1; k2 >= 0; k2--) if (st.fill[order[k2]]) { sel = order[k2]; delete st.fill[sel]; break; }
+    }
+    $("fb").textContent = ""; LX.state.set(st); draw(); return;
+  }
+  if (!/^[A-Z]$/.test(k)) return;
+  if (sel == null || h.has(sel)) sel = nextEmpty(-1);
+  if (sel == null) return;
+  st.fill[sel] = k; $("fb").textContent = "";
+  const nx = nextEmpty(sel); sel = nx == null ? sel : nx;
+  LX.state.set(st); draw();
+}
+function useHint(){
+  if (st.hints >= maxHints() || st.solved || st.gaveUp) return;
+  const g = hintOrder()[st.hints]; st.hints++;
+  st.fill[g] = P.accepted[0][P.groups[g][0]];
+  if (sel === g) sel = nextEmpty(g);
+  LX.state.set(st); draw();
+}
+function submit(){
+  if (!P.groups.every((_, g) => st.fill[g])) return;
+  const got = P.letters.map((_, i) => letterAt(i)).join("");
+  st.tries++;
+  if (!P.accepted.includes(got)) {
+    $("fb").textContent = "Not quite. At least one word isn't right.";
+    LX.shake($("board")); LX.state.set(st); draw(); return;
+  }
+  st.solved = true; st.found = got; LX.state.set(st); done(); finish();
+}
+function shown(fill){
+  // the item with a given letter string (keeps the original punctuation and spacing)
+  let k = 0; const s = P.text.replace(/[A-Za-z]/g, () => fill[k++]);
+  return P.kind === "pair" ? s.replace(" ", " ⇄ ") : s.toUpperCase();
+}
+function resultText(){
+  const alt = st.found && st.found !== P.accepted[0] ? `You found ${shown(st.found)}. ` : "";
+  const others = P.accepted.slice(1).filter(a => a !== st.found);
+  return { answerLabel: P.kind === "pair" ? "Today's mirror" : "Today's palindrome", answer: shown(P.accepted[0]),
+           note: alt + KIND[P.kind] + "." + (others.length ? ` Also accepted: ${others.map(shown).join(", ")}.` : "") };
+}
+function finish(){
+  LX.finish({ solved: st.solved, hints: st.hints, ...resultText(),
+    emoji: st.solved ? `Solved in ${st.tries} ${st.tries === 1 ? "try" : "tries"} · ${st.hints ? "💡".repeat(st.hints) : "no hints"}` : "" });
+}
+function done(){
+  meta();
+  const a = shown(st.found || P.accepted[0]).replace("⇄", '<span class="sw">⇄</span>');
+  $("main").innerHTML = `
+    <section class="hero center">
+      <div class="label">${st.solved ? "Solved" : "Answer revealed"}</div>
+      <div class="big">${a}</div>
+      <div class="label" style="margin-top:10px;color:var(--muted)">${KIND[P.kind]}</div>
+      <button class="see" onclick="LX.showResult()">See results</button>
+    </section>`;
+}
+document.addEventListener("keydown", e => {
+  if (!st || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".lx-scrim.open")) return;
+  if (e.key === "Enter" || e.key === "Backspace") { e.preventDefault(); key(e.key); }
+  else if (/^[a-z]$/i.test(e.key)) key(e.key.toUpperCase());
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const n = P.groups.length; sel = ((sel ?? 0) + (e.key === "ArrowRight" ? 1 : n - 1)) % n; draw(); }
+});
+LX.setup({
+  revealLabel: "Reveal answer",
+  rules: {
+    goal: "Fill in the missing letters.",
+    bullets: [
+      "Each puzzle is a mirror: a word and the word it spells backwards, or a word or sentence that reads the same both ways.",
+      "So every missing letter appears twice. Type it once and its twin fills too.",
+      "A hint fills one missing letter."
+    ],
+    example: '<b>D_A_S</b> ⇄ <b>S_A_D</b> → DRAWS ⇄ SWARD'
+  },
+  onGiveUp(){ if (st.solved || st.gaveUp) return; st.gaveUp = true; LX.state.set(st); done(); finish(); },
+  reviewable: true
+});
+P = today();
+st = LX.state.get({ fill: {}, hints: 0, tries: 0, solved: false, gaveUp: false });
+if (st.solved || st.gaveUp) { LX.refreshResult(resultText()); done(); } else play();
+</script>
+</body>
+</html>
