@@ -219,7 +219,44 @@ Animal loots foliated detail of stool lamina. | maybe | batch 2; odd
 Regal was I ere I saw lager. | maybe | batch 2; silly
 Desserts, I desire not, so long no lost one rise distressed. | maybe | batch 2; long, odd
 Eel fodder, stack cats, red do flee. | maybe | batch 2; odd
-Pull up! Tip it! Pull up! | maybe | batch 2; new""".splitlines()]
+Pull up! Tip it! Pull up! | maybe | batch 2; new
+Do not start at rats to nod. | keep | batch 3; new
+Red root put up to order. | keep | batch 3
+Oh, who was it I saw, oh who? | keep | batch 3
+A Santa lived as a devil at NASA. | keep | batch 3
+No, it's a bar of gold, a bad log for a bastion. | keep | batch 3
+Live dirt up a sidetrack carted is a putrid evil. | keep | batch 3
+Now, sir, a war is never even, sir, a war is won. | keep | batch 3
+Deer frisk, sir, freed. | keep | batch 3
+No garden, one dragon. | keep | batch 3
+Tuna roll or a nut. | keep | batch 3
+Evil, a sin, is alive. | keep | batch 3; new
+Did I live? Evil I did. | keep | batch 3; new
+Now ere we nine were won. | keep | batch 3; new
+Pull up, pup! Pull up! | keep | batch 3; new
+God! A red nugget! A fat egg under a dog! | keep | batch 3
+Egad, a base tone denotes a bad age. | keep | batch 3
+If I had a hifi. | keep | batch 3
+In a regal age ran I. | keep | batch 3
+No word, no bond, row on. | keep | batch 3
+On a clover, if alive, erupts a vast pure evil; a fire volcano. | keep | batch 3
+Rats gnash teeth sang star. | keep | batch 3
+Trade ye no mere moneyed art. | keep | batch 3
+Campus motto: Bottoms up, Mac. | keep | batch 3
+Top step on no pet spot. | maybe | batch 3; new; close to "Step on no pets"
+Some men I nod do nine memos. | maybe | batch 3; new; grammar shaky
+Satan, oscillate my metallic sonatas. | maybe | batch 3; odd
+Llama mall. | maybe | batch 3; short
+Tell a ballet. | maybe | batch 3; short
+Now I stop pots; I won. | maybe | batch 3; new; weak
+Live on, tide; edit no evil. | maybe | batch 3; new; weak
+Too far! A foot! | maybe | batch 3; new; short
+Tango? No, gnat. | maybe | batch 3; short, for Easy days
+Race car. | maybe | batch 3; short, for Easy days
+Was it a vat I saw? | maybe | batch 3; short, for Easy days
+Stop! Pots! | maybe | batch 3; short, for Easy days
+No, sir, a war is on. | maybe | batch 3; short, for Easy days
+Ten? Net! | maybe | batch 3; short, for Easy days""".splitlines()]
 
 def letters(s): return re.sub("[^a-z]", "", s.lower())
 rows = []

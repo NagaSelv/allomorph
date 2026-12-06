@@ -72,11 +72,36 @@ print("items:", len(items), "| per level got:", {l: len(pool[l]) for l in pool},
 
 KEY = [0x3c, 0xa7, 0x19, 0x6e, 0xd2, 0x44, 0x8b]
 pack = lambda s: base64.b64encode(s.encode("utf-8")).decode() if False else base64.b64encode(bytes(b ^ KEY[i % len(KEY)] for i, b in enumerate(s.encode("utf-8")))).decode()
-days, rows = [], []
+sched = []
 for d in range(365):
     lvl = PATTERN[d % 7]
     if not pool[lvl]: continue          # shortfall: the day is left out until more content is written
-    x = items[pool[lvl].pop()]
+    sched.append((pool[lvl].pop(), lvl))
+# Spacing: a sentence that reuses a word pair's two words (or has its letters) stays at least 45 days from that
+# pair's day, so the pair doesn't hand over the sentence. Swap within the same level until clear.
+def pair_of(note):
+    m = re.search(r"(?:uses pair|same letters as pair) ([A-Z]+)/([A-Z]+)", note or "")
+    return f"{m.group(1).lower()} {m.group(2).lower()}" if m else None
+def conflicts(order):
+    where = {items[i]["item"]: d for d, (i, _) in enumerate(order)}
+    bad = []
+    for d, (i, lvl) in enumerate(order):
+        pr = pair_of(items[i]["note"])
+        if pr and pr in where and abs(where[pr] - d) < 45: bad.append(d)
+    return bad
+for _ in range(200):
+    bad = conflicts(sched)
+    if not bad: break
+    d = bad[0]; lvl = sched[d][1]
+    for e in rng.sample(range(len(sched)), len(sched)):
+        if e != d and sched[e][1] == lvl:
+            sched[d], sched[e] = sched[e], sched[d]
+            if len(conflicts(sched)) < len(bad): break
+            sched[d], sched[e] = sched[e], sched[d]
+print("spacing conflicts left:", len(conflicts(sched)))
+days, rows = [], []
+for i, lvl in sched:
+    x = items[i]
     bl = x["levels"][lvl]; acc, bank = fills(x["item"], set(bl), x["decoys"][lvl])
     if lvl != "Easy": assert len(acc) == 1, (x["item"], acc)
     bank = "".join(rng.sample(bank.upper(), len(bank)))
