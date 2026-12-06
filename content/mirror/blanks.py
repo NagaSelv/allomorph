@@ -33,7 +33,10 @@ MAXANS = int(__import__("os").environ.get("MAXANS", "1"))
 # Letter bank (6 Dec): the keys are the missing letters (one per twin pair) plus decoys on harder days, and a fill must
 # fit the bank. Shares hidden stay where they were before the bank (a step up cost ~25 puzzles and made it harder again).
 LEVELS = {"Easy": (0.20, 0.70), "Medium": (0.42, 0.56), "Hard": (0.56, 0.70), "Fiendish": (0.70, 0.86)}
-DECOYS = {"Easy": 0, "Medium": 0, "Hard": 1, "Fiendish": 2}
+# Decoys at every level (6 Dec): Easy 2, Medium 2, Hard 3, Fiendish 3. They are "tempting" letters where possible:
+# letters that would make one of the words real on its own (BU__ ⇄ __UB: T, for BUST), so a decoy is never an
+# obvious throwaway. Random common letters only fill in when there are too few tempting ones.
+DECOYS = {"Easy": 2, "Medium": 2, "Hard": 3, "Fiendish": 3}
 MIN_GROUPS = {"Easy": 2, "Medium": 3, "Hard": 3, "Fiendish": 4}
 DECOY_POOL = "EEEAAIIOOUTTNNSSRRLLDDHCMPGBYWFK"
 
@@ -96,6 +99,30 @@ def count_fills(L, toks, groups, cap=2, bank=None, collect=None):
     rec(words, {})
     return found if nodes <= 20000 else cap
 
+def tempting(L, toks, chosen, k, rng):
+    """k decoy letters, preferring ones that make a single word real (ignoring the twin link to the other side)."""
+    from collections import Counter
+    blank = {i for g in chosen for i in g}
+    pull = Counter()
+    for w, s, ok in toks:
+        idx = [i for i in range(s, s + len(w)) if i in blank]
+        if not idx: continue
+        fixed = {i - s: L[i] for i in range(s, s + len(w)) if i not in blank}
+        for c in matching(len(w), fixed):
+            if c == w: continue
+            for i in idx:
+                ch = c[i - s]
+                if ch != L[i]: pull[ch] += 1
+    answer = Counter(L[i] for i, j in chosen)
+    pool = [ch for ch, _ in pull.most_common(8)]
+    rng.shuffle(pool)
+    out = []
+    for ch in pool:
+        if len(out) == k: break
+        out.append(ch)
+    while len(out) < k: out.append(rng.choice(DECOY_POOL))
+    return "".join(out)
+
 def try_level(item, lvl, rng, tries=150):
     toks = tokens(item)
     L = "".join(w for w, _, _ in toks); n = len(L)
@@ -121,7 +148,7 @@ def try_level(item, lvl, rng, tries=150):
         frac = hidden / n
         if not (lo <= frac <= hi) or hidden >= n or len(chosen) < MIN_GROUPS[lvl]: continue
         from collections import Counter
-        decoys = "".join(rng.choice(DECOY_POOL) for _ in range(DECOYS[lvl]))
+        decoys = tempting(L, toks, chosen, DECOYS[lvl], rng)
         bank = Counter(L[i] for i, j in chosen) + Counter(decoys)
         k = count_fills(L, toks, chosen, cap=MAXANS + 1, bank=bank)
         if 1 <= k <= MAXANS:

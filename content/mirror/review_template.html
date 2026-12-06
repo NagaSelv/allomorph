@@ -63,8 +63,9 @@
 <div class="foot"><span id="flagN">0 flagged</span><button id="copy">Copy flagged</button><textarea id="ta"></textarea></div>
 <script>
 const DATA = /*DATA*/[];
-let flags = {}; try { flags = JSON.parse(localStorage.getItem("mirror-review-flags") || "{}"); } catch (e) {}
-const saveFlags = () => { try { localStorage.setItem("mirror-review-flags", JSON.stringify(flags)); } catch (e) {} };
+/* flags are keyed by the item itself, so they survive a rebuild that moves days around */
+let flags = {}; try { flags = JSON.parse(localStorage.getItem("mirror-review-flags-v2") || "{}"); } catch (e) {}
+const saveFlags = () => { try { localStorage.setItem("mirror-review-flags-v2", JSON.stringify(flags)); } catch (e) {} };
 const open = new Set();
 const KIND = { "pair": "Word pair", "sentence": "Sentence", "palindrome word": "Palindrome word" };
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -88,7 +89,7 @@ function card(d){
   const board = d.kind === "pair" ? `<div class="pairbox">${wordHTML(words[0])}<div class="swap">⇅</div>${wordHTML(words[1])}</div>` : words.map(wordHTML).join("");
   const hidden = d.b.length, pct = Math.round(100 * hidden / n);
   const alts = d.acc.slice(1).map(a => shownText(d, a));
-  return `<div class="card ${flags[d.n] ? "flag" : ""}" data-n="${d.n}">
+  return `<div class="card ${flags[d.text] ? "flag" : ""}" data-n="${d.n}">
     <div class="top"><span class="no">#${d.n}</span><span class="pill lv-${d.level}">${d.level}</span><span>${KIND[d.kind]}</span>
       ${d.status === "maybe" ? '<span class="pill maybe">maybe</span>' : ""}</div>
     <div class="board" style="--c:${c}px">${board}</div>
@@ -96,26 +97,26 @@ function card(d){
     <div class="meta">${hidden / 2} missing letters · ${pct}% hidden${d.bank.length > hidden / 2 ? ` · ${d.bank.length - hidden / 2} decoy${d.bank.length - hidden / 2 > 1 ? "s" : ""}` : ""}</div>
     ${showAns && alts.length ? `<div class="alt">Also accepted: ${esc(alts.join(" · "))}</div>` : ""}
     ${d.note ? `<div class="note">${esc(d.note)}</div>` : ""}
-    <div class="row"><button data-a="ans" class="${showAns ? "on" : ""}">${showAns ? "Hide answer" : "Answer"}</button><button data-a="flag" class="${flags[d.n] ? "on" : ""}">${flags[d.n] ? "Flagged" : "Flag"}</button></div>
+    <div class="row"><button data-a="ans" class="${showAns ? "on" : ""}">${showAns ? "Hide answer" : "Answer"}</button><button data-a="flag" class="${flags[d.text] ? "on" : ""}">${flags[d.text] ? "Flagged" : "Flag"}</button></div>
   </div>`;
 }
 function render(){
   const L = fLevel.value, K = fKind.value, S = fStatus.value, F = fFlag.checked, from = +fFrom.value || 1;
-  const list = DATA.filter(d => (!L || d.level === L) && (!K || d.kind === K) && (!S || d.status === S) && (!F || flags[d.n]) && d.n >= from);
+  const list = DATA.filter(d => (!L || d.level === L) && (!K || d.kind === K) && (!S || d.status === S) && (!F || flags[d.text]) && d.n >= from);
   grid.innerHTML = list.map(card).join("");
   count.textContent = `${list.length} of ${DATA.length} days`;
-  flagN.textContent = `${Object.keys(flags).length} flagged`;
+  flagN.textContent = `${DATA.filter(d => flags[d.text]).length} flagged`;
 }
 grid.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const n = +b.closest(".card").dataset.n;
   if (b.dataset.a === "ans") open.has(n) ? open.delete(n) : open.add(n);
-  else { flags[n] ? delete flags[n] : (flags[n] = 1); saveFlags(); }
+  else { const t = DATA[n - 1].text; flags[t] ? delete flags[t] : (flags[t] = 1); saveFlags(); }
   render();
 });
 for (const el of [fLevel, fKind, fStatus, fFlag, fAll, fFrom]) el.addEventListener("input", render);
 copy.onclick = async () => {
-  const lines = Object.keys(flags).map(Number).sort((a, b) => a - b).map(n => { const d = DATA[n - 1]; return `#${n} (${d.level}) ${shownText(d, parse(d).letters)}`; });
+  const lines = DATA.filter(d => flags[d.text]).map(d => { const n = d.n; return `#${n} (${d.level}) ${shownText(d, parse(d).letters)}`; });
   const txt = lines.length ? "Mirror: swap these days\n" + lines.join("\n") : "";
   try { await navigator.clipboard.writeText(txt); copy.textContent = "Copied"; }
   catch (e) { ta.style.display = "block"; ta.value = txt; ta.select(); copy.textContent = "Select and copy"; }

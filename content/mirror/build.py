@@ -35,8 +35,10 @@ items = []
 for a, b in zip(one, three):
     lv = {k: v for k, v in a["levels"].items() if k != "Easy"}
     dc = {k: a["decoys"][k] for k in lv}
-    if "Easy" in b["levels"]: lv["Easy"] = b["levels"]["Easy"]; dc["Easy"] = b["decoys"]["Easy"]
-    elif "Easy" in a["levels"]: lv["Easy"] = a["levels"]["Easy"]; dc["Easy"] = a["decoys"]["Easy"]
+    # Easy prefers a one-answer blank set too (decoys on Easy made many 3-answer sets, often with weak extras like
+    # BEN/NEB); a set with up to 3 answers is only the fallback.
+    if "Easy" in a["levels"]: lv["Easy"] = a["levels"]["Easy"]; dc["Easy"] = a["decoys"]["Easy"]
+    elif "Easy" in b["levels"]: lv["Easy"] = b["levels"]["Easy"]; dc["Easy"] = b["decoys"]["Easy"]
     if lv: items.append({**a, "levels": lv, "decoys": dc})
 
 # Mirror has its own week (decided 6 Dec): one Hard day traded for an Easy one, since hard-blankable content is scarce.
