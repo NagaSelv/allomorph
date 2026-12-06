@@ -187,7 +187,39 @@ Diaper? I repaid. | maybe | new, batch 1
 Put up. | maybe | new, batch 1
 Golf? I flog. | maybe | new, batch 1
 Rat's a star. | maybe | new, batch 1
-Spot on? No, tops. | maybe | new, batch 1""".splitlines()]
+Spot on? No, tops. | maybe | new, batch 1
+No, it never propagates if I set a gap or prevention. | keep | batch 2
+Are we not drawn onward to new era? | keep | batch 2
+Go deliver a dare, vile dog! | keep | batch 2
+Ma is as selfless as I am. | keep | batch 2
+Too far away, no mere clay or royal ceremony, a war afoot. | keep | batch 2
+Drab as a fool, aloof as a bard. | keep | batch 2
+Evil is a deed as I live. | keep | batch 2
+Doom an evil deed, liven a mood. | keep | batch 2
+Live was I ere I saw evil. | keep | batch 2
+Now saw ye no mosses or foam, or aroma of roses, so money was won. | keep | batch 2
+Live on evasions? No, I save no evil. | keep | batch 2
+A dog, a plan, a canal: pagoda. | keep | batch 2
+No, it can assess an action. | keep | batch 2
+Do good's deeds live on? No, evil's deeds do, O God. | keep | batch 2
+Now I see bees I won. | keep | batch 2
+Draw no dray a yard onward. | keep | batch 2
+Nurse, save rare vases, run! | keep | batch 2
+Live, O devil, revel ever, live, do evil! | keep | batch 2
+Evil did I dwell; lewd I did live. | keep | batch 2
+No sir, panic is a basic in a prison. | keep | batch 2
+Stressed was I ere I saw desserts. | keep | batch 2
+Spot no pets; step on tops. | keep | batch 2
+Stop! No pets step on pots! | keep | batch 2
+Live on, devil; lived no evil. | keep | batch 2
+Live not on evil, madam, live not on evil. | maybe | batch 2; close to "Live not on evil"
+I, madam, I made radio! So I dared! Am I mad? Am I? | maybe | batch 2; long
+Evil rats on no star live. | maybe | batch 2; close to "Rats live on no evil star"
+Animal loots foliated detail of stool lamina. | maybe | batch 2; odd
+Regal was I ere I saw lager. | maybe | batch 2; silly
+Desserts, I desire not, so long no lost one rise distressed. | maybe | batch 2; long, odd
+Eel fodder, stack cats, red do flee. | maybe | batch 2; odd
+Pull up! Tip it! Pull up! | maybe | batch 2; new""".splitlines()]
 
 def letters(s): return re.sub("[^a-z]", "", s.lower())
 rows = []
