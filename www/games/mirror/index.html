@@ -90,7 +90,8 @@
    with their mirror twin (letter i and letter n-1-i), so each missing letter appears twice and one key fills both.
    Content (content/mirror/build.py) guarantees one fair answer from Medium up; Easy days may accept up to 3 fills.
    Hints fill one twin pair (shuffled order fixed per day), up to 3 and never the last one. Unlimited tries.
-   Letter bank (6 Dec): the keys are the missing letters, one per twin pair, plus decoys on Hard (1) and Fiendish (2).
+   Letter bank (6 Dec): the keys are the missing letters, one per twin pair, plus tempting decoys (Easy 2, Medium 2,
+   Hard 3, Fiendish 3).
    Preview: ?level=Hard (or Easy/Medium/Fiendish), optionally &type=pair|word|sentence, opens the next puzzle of that
    level, in memory only. */
 const $ = id => document.getElementById(id);
@@ -286,7 +287,7 @@ LX.setup({
     bullets: [
       "Each puzzle is a mirror: a word and the word it spells backwards, or a word or sentence that reads the same both ways.",
       "So every missing letter appears twice. Tap a letter once and its twin fills too.",
-      "The keys are the missing letters (harder days add a few extras). A green line under a word means it's a real word."
+      "The keys are the missing letters plus a few extras that don't belong. A green line under a word means it's a real word."
     ],
     example: '<b>D_A_S</b> ⇄ <b>S_A_D</b> → DRAWS ⇄ SWARD'
   },
