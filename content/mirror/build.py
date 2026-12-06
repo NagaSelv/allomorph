@@ -39,7 +39,8 @@ for a, b in zip(one, three):
     elif "Easy" in a["levels"]: lv["Easy"] = a["levels"]["Easy"]; dc["Easy"] = a["decoys"]["Easy"]
     if lv: items.append({**a, "levels": lv, "decoys": dc})
 
-PATTERN = ["Easy", "Easy", "Medium", "Medium", "Hard", "Hard", "Fiendish"]
+# Mirror has its own week (decided 6 Dec): one Hard day traded for an Easy one, since hard-blankable content is scarce.
+PATTERN = ["Easy", "Easy", "Easy", "Medium", "Medium", "Hard", "Fiendish"]
 need = {l: sum(1 for d in range(365) if PATTERN[d % 7] == l) for l in set(PATTERN)}
 # Fill as many days as possible: a bipartite matching of items to level slots (augmenting paths),
 # trying strong items before weak ones.
